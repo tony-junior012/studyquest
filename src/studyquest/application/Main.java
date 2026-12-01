@@ -2,16 +2,16 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package studyquest;
+package studyquest.application;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-import studyquest.Disciplina;
-import studyquest.MotorGamificacao;
-import studyquest.SessaoFoco;
-import studyquest.Tarefa;
-import studyquest.Usuario;
+import studyquest.model.Disciplina;
+import studyquest.model.MotorGamificacao;
+import studyquest.model.SessaoFoco;
+import studyquest.model.Tarefa;
+import studyquest.model.Usuario;
 
 /**
  * Nome da equipe: Void Labs
@@ -56,6 +56,11 @@ public class Main {
         // Tarefa de lazer não precisa de disciplina.
         Tarefa caminhada = new Tarefa("Caminhada no parque", "Autocuidado depois da semana de provas",
                 null, LocalDateTime.of(2026, 10, 9, 19, 0), 1, Tarefa.CATEGORIA_LAZER);
+        
+        modelagem.atualizarStatus(AGORA);
+        listaSql.atualizarStatus(AGORA);
+        caminhada.atualizarStatus(AGORA);
+        
         exibirUsuario(usuario);
         exibirDisciplina(poo);
         exibirDisciplina(banco);
@@ -171,7 +176,7 @@ public class Main {
 
     private static void exibirTarefa(Tarefa tarefa) {
         String nomeDisciplina = (tarefa.getDisciplina() == null) ? "sem disciplina" : tarefa.getDisciplina().getNome();
-        String evidencia = tarefa.temEvidencia() ? tarefa.getEvidencia() : "sem evidência";
+        String evidencia = tarefa.temEvidencia() ? tarefa.getEvidencia().toString() : "sem evidência";
         System.out.println("[Tarefa] " + tarefa.getTitulo() + " | " + nomeDisciplina
                 + " | " + tarefa.getCategoria() + " | dificuldade " + tarefa.getDificuldade()
                 + " | prazo " + tarefa.getDataLimite().format(FORMATO_DATA_HORA)

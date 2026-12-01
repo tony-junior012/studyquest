@@ -4,7 +4,7 @@
  * and open the template in the editor.
  */
 package studyquest.model;
-import studyquest.*;
+import studyquest.model.*;
 /**
  *
  * @author Ana Carolina LK
