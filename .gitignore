@@ -1,0 +1,10 @@
+# Artefatos gerados
+build/
+dist/
+out/
+*.class
+
+# IDEs
+.idea/
+*.iml
+nbproject/private/
