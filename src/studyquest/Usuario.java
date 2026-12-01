@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package studyquest.model;
+package studyquest;
 
 /**
  * Representa o perfil gamificado do estudante no StudyQuest, ele guarda o progresso (XP e nível)e o bem-estar 

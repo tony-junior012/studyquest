@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package studyquest.model;
+package studyquest;
 
 import java.time.LocalDateTime;
 
@@ -20,7 +20,17 @@ public class SessaoFoco {
     private int duracaoMinutos;
     private Tarefa tarefa;
     private boolean recompensaAplicada; // Impede que o bônus de XP seja concedido duas vezes.
-
+    
+    
+    /**
+    * Cria uma sessão usando a duração padrão Pomodoro (25 minutos).
+    *
+    * @param dataHoraInicio momento de início (obrigatório)
+    * @param tarefa         tarefa estudada (obrigatória)
+    */
+    public SessaoFoco(LocalDateTime dataHoraInicio, Tarefa tarefa) {
+        this(dataHoraInicio, DURACAO_POMODORO_MINUTOS, tarefa);
+    }
     /**
      * Cria o registro de uma sessão, aplicando as mesmas validações dos setters.
      *
@@ -35,7 +45,7 @@ public class SessaoFoco {
         this.tarefa = tarefa;
         setDuracaoMinutos(duracaoMinutos);
     }
-
+    
     /** Ajusta a duração (1 a DURACAO_MAXIMA_MINUTOS); rejeita valor fora da faixa e mantém o anterior. */
     public void setDuracaoMinutos(int duracaoMinutos) {
         this.duracaoMinutos = Validacao.exigirNaFaixa(

@@ -2,9 +2,11 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package studyquest.model;
+package studyquest;
 
 /**
+ * @author tonyy
+ * 
  * Representa uma disciplina cursada pelo estudante. É o agrupador das tarefas
  * acadêmicas: guarda apenas os dados que identificam a disciplina (nome,
  * professor, carga horária e período) e garante que sejam sempre válidos.

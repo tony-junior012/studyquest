@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package studyquest.model;
+package studyquest;
 
 /**
  * Reúne as regras de pontuação do StudyQuest (XP e Energia).
@@ -18,9 +18,9 @@ public final class MotorGamificacao {
     /** Energia recuperada ao concluir um Estudo no prazo. */
     public static final int ENERGIA_ESTUDO_NO_PRAZO = 5;
 
-    /** Energia perdida ao concluir um Estudo com atraso. */
-    public static final int ENERGIA_ESTUDO_ATRASADO = 10;
-
+   /** Energia perdida ao concluir um Estudo com atraso (-15 pontos). */
+    public static final int ENERGIA_ESTUDO_ATRASADO = 15;
+    
     /** Energia recuperada ao concluir uma tarefa de Lazer. */
     public static final int ENERGIA_LAZER = 10;
 
@@ -47,10 +47,10 @@ public final class MotorGamificacao {
         Validacao.exigirNaoNulo(tarefa, "Tarefa");
         exigirTarefaConcluida(tarefa);
 
-        if (tarefa.getCategoria() == Categoria.LAZER) {
+        if (Tarefa.CATEGORIA_LAZER.equals(tarefa.getCategoria())) {
             return 0;
         }
-        int xpBase = tarefa.getDificuldade().getValor() * XP_POR_PONTO_DIFICULDADE;
+        int xpBase = tarefa.getDificuldade() * XP_POR_PONTO_DIFICULDADE;
         if (tarefa.foiConcluidaNoPrazo()) {
             return xpBase;
         }
@@ -119,28 +119,13 @@ public final class MotorGamificacao {
 
     /** Ajusta a Energia conforme categoria e pontualidade da tarefa. */
     private static void aplicarEnergiaTarefa(Usuario usuario, Tarefa tarefa) {
-        if (tarefa.getCategoria() == Categoria.LAZER) {
+        if (Tarefa.CATEGORIA_LAZER.equals(tarefa.getCategoria())) {
             usuario.recuperarEnergia(ENERGIA_LAZER);
         } else if (tarefa.foiConcluidaNoPrazo()) {
             usuario.recuperarEnergia(ENERGIA_ESTUDO_NO_PRAZO);
         } else {
             usuario.reduzirEnergia(ENERGIA_ESTUDO_ATRASADO);
         }
-    }
-
-    /** Tempo total de foco (em minutos) agrupado por disciplina. */
-    public static java.util.Map<Disciplina, Integer> tempoTotalFocoPorDisciplina(java.util.List<SessaoFoco> sessoes) {
-        return Relatorio.tempoTotalFocoPorDisciplina(sessoes);
-    }
-
-    /** Tempo total de foco (em minutos) para uma disciplina específica. */
-    public static int tempoTotalFocoPorDisciplina(java.util.List<SessaoFoco> sessoes, Disciplina disciplina) {
-        return Relatorio.tempoTotalFocoPorDisciplina(sessoes, disciplina);
-    }
-
-    /** Tempo total de foco (em minutos) de todas as sessões. */
-    public static int tempoTotalFoco(java.util.List<SessaoFoco> sessoes) {
-        return Relatorio.tempoTotalFoco(sessoes);
     }
 
     /** Impede calcular ou aplicar recompensa de tarefa que ainda não foi concluída. */
