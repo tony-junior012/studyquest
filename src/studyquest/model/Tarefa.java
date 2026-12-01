@@ -5,21 +5,22 @@
 package studyquest.model;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 /**
  * Representa uma missão com prazo dentro do sistema. É o núcleo de
  * controle de atividades: controla o ciclo de vida (Pendente, Atrasada,
- * Concluída) e guarda a evidência (caminho/URL). Garante que os dados
+ * Concluída) e guarda a evidência (como objeto Evidencia). Garante que os dados
  * essenciais sejam válidos e protege tarefas concluídas contra alterações.
  */
 public class Tarefa {
 
-    public static final String CATEGORIA_ESTUDO = "Estudo";
-    public static final String CATEGORIA_LAZER = "Lazer";
-
-    public static final String STATUS_PENDENTE = "Pendente";
-    public static final String STATUS_ATRASADA = "Atrasada";
-    public static final String STATUS_CONCLUIDA = "Concluída";
+    // Constantes antigas mantidas para compatibilidade (valores textuais).
+    public static final String CATEGORIA_ESTUDO = Categoria.ESTUDO.getValor();
+    public static final String CATEGORIA_LAZER = Categoria.LAZER.getValor();
+    public static final String STATUS_PENDENTE = Status.PENDENTE.getValor();
+    public static final String STATUS_ATRASADA = Status.ATRASADA.getValor();
+    public static final String STATUS_CONCLUIDA = Status.CONCLUIDA.getValor();
 
     public static final int DIFICULDADE_MINIMA = 1;
     public static final int DIFICULDADE_MAXIMA = 5;
@@ -29,35 +30,46 @@ public class Tarefa {
     private Disciplina disciplina;       // Obrigatória em Estudo; opcional em Lazer.
     private LocalDateTime dataLimite;
     private LocalDateTime dataConclusao; // Nula até a tarefa ser concluída.
-    private int dificuldade;
-    private String categoria;
-    private String status;
-    private String evidencia;            // Nula quando não há evidência registrada.
+    private Dificuldade dificuldade;
+    private Categoria categoria;
+    private Status status;
+    private Evidencia evidencia;            // Nula quando não há evidência registrada.
     private boolean recompensaAplicada;  // Evita conceder XP/Energia duas vezes.
 
     /**
      * Cria uma tarefa Pendente, aplicando as mesmas validações dos setters.
-     * Se algum dado for inválido, a criação é recusada.
-     *
-     * @param titulo      título da tarefa (não pode ser vazio)
-     * @param descricao   descrição da missão (opcional; nulo vira texto vazio)
-     * @param disciplina  disciplina associada (obrigatória se a categoria for Estudo)
-     * @param dataLimite  data e hora limite para a conclusão (obrigatória)
-     * @param dificuldade nível de dificuldade da tarefa (de 1 a 5)
-     * @param categoria   categoria da tarefa (Estudo ou Lazer)
      */
     public Tarefa(String titulo, String descricao, Disciplina disciplina,
                   LocalDateTime dataLimite, int dificuldade, String categoria) {
+        this(titulo, descricao, disciplina, dataLimite, Dificuldade.deValor(dificuldade), Categoria.deTexto(categoria));
+    }
+
+    public Tarefa(String titulo, String descricao, Disciplina disciplina,
+                  LocalDateTime dataLimite, int dificuldade, Categoria categoria) {
+        this(titulo, descricao, disciplina, dataLimite, Dificuldade.deValor(dificuldade), categoria);
+    }
+
+    public Tarefa(String titulo, String descricao, Disciplina disciplina,
+                  LocalDateTime dataLimite, Dificuldade dificuldade, String categoria) {
+        this(titulo, descricao, disciplina, dataLimite, dificuldade, Categoria.deTexto(categoria));
+    }
+
+    public Tarefa(String titulo, String descricao, Disciplina disciplina,
+                  LocalDateTime dataLimite, Dificuldade dificuldade, Categoria categoria) {
         validarCategoria(categoria);
         validarDisciplinaDaCategoria(disciplina, categoria);
         this.categoria = categoria;
         this.disciplina = disciplina;
-        this.status = STATUS_PENDENTE;
+        this.status = Status.PENDENTE;
+        this.dificuldade = dificuldade;
 
         setTitulo(titulo);
         setDescricao(descricao);
         setDataLimite(dataLimite);
-        setDificuldade(dificuldade);
+        // dificuldade já validada pelo enum; manter faixa
+        if (dificuldade == null) {
+            throw new IllegalArgumentException("Dificuldade é obrigatória.");
+        }
     }
 
     /** Altera o título; rejeita valor vazio e mantém o anterior. */
@@ -83,15 +95,25 @@ public class Tarefa {
         this.dataLimite = dataLimite;
     }
 
-    /** Altera a dificuldade (1 a 5); rejeita tarefa concluída, pois o XP já foi definido. */
+    /** Altera a dificuldade (1 a 5); rejeita tarefa concluída. */
     public void setDificuldade(int dificuldade) {
+        setDificuldade(Dificuldade.deValor(dificuldade));
+    }
+
+    public void setDificuldade(Dificuldade dificuldade) {
         exigirNaoConcluida();
-        this.dificuldade = Validacao.exigirNaFaixa(
-                dificuldade, DIFICULDADE_MINIMA, DIFICULDADE_MAXIMA, "Dificuldade");
+        if (dificuldade == null) {
+            throw new IllegalArgumentException("Dificuldade é obrigatória.");
+        }
+        this.dificuldade = dificuldade;
     }
 
     /** Altera a categoria; rejeita valor desconhecido, tarefa concluída ou Estudo sem disciplina. */
     public void setCategoria(String categoria) {
+        setCategoria(Categoria.deTexto(categoria));
+    }
+
+    public void setCategoria(Categoria categoria) {
         exigirNaoConcluida();
         validarCategoria(categoria);
         validarDisciplinaDaCategoria(this.disciplina, categoria);
@@ -99,33 +121,30 @@ public class Tarefa {
     }
 
     /**
-     * Registra a evidência (apenas o caminho ou a URL, sem abrir o arquivo).
-     * Rejeita valor vazio e mantém o anterior.
+     * Registra a evidência. Aceita String (convertida) ou Evidencia.
      */
     public void setEvidencia(String caminhoOuUrl) {
-        this.evidencia = Validacao.exigirTextoPreenchido(caminhoOuUrl, "Evidência");
+        this.evidencia = new Evidencia(caminhoOuUrl);
+    }
+
+    public void setEvidencia(Evidencia evidencia) {
+        Validacao.exigirNaoNulo(evidencia, "Evidência");
+        this.evidencia = evidencia;
     }
 
     /**
-     * Atualiza o status comparando o prazo com o momento atual: Atrasada se o
-     * prazo foi ultrapassado, senão Pendente. Não faz nada se já estiver Concluída.
-     *
-     * @param agora data e hora do momento atual (obrigatória)
+     * Atualiza o status comparando o prazo com o momento atual.
      */
     public void atualizarStatus(LocalDateTime agora) {
         Validacao.exigirNaoNulo(agora, "Data e hora atuais");
         if (estaConcluida()) {
             return;
         }
-        status = agora.isAfter(dataLimite) ? STATUS_ATRASADA : STATUS_PENDENTE;
+        status = agora.isAfter(dataLimite) ? Status.ATRASADA : Status.PENDENTE;
     }
 
     /**
-     * Conclui a tarefa registrando a data de término; depois disso, prazo,
-     * dificuldade e categoria não podem mais ser alterados.
-     *
-     * @param dataConclusao data e hora em que a tarefa foi terminada (obrigatória)
-     * @throws IllegalStateException se a tarefa já estiver concluída
+     * Conclui a tarefa registrando a data de término.
      */
     public void concluir(LocalDateTime dataConclusao) {
         Validacao.exigirNaoNulo(dataConclusao, "Data de conclusão");
@@ -133,11 +152,11 @@ public class Tarefa {
             throw new IllegalStateException("A tarefa já foi concluída.");
         }
         this.dataConclusao = dataConclusao;
-        this.status = STATUS_CONCLUIDA;
+        this.status = Status.CONCLUIDA;
     }
 
     public boolean estaConcluida() {
-        return STATUS_CONCLUIDA.equals(status);
+        return Status.CONCLUIDA.equals(status);
     }
 
     /** Retorna true somente se estiver concluída e sem ultrapassar o prazo. */
@@ -149,7 +168,7 @@ public class Tarefa {
         return evidencia != null;
     }
 
-    // Uso restrito ao pacote: só o motor de gamificação controla este marcador.
+    // Uso restrito ao pacote.
     boolean isRecompensaAplicada() {
         return recompensaAplicada;
     }
@@ -164,19 +183,19 @@ public class Tarefa {
         }
     }
 
-    private static void validarCategoria(String categoria) {
-        if (!CATEGORIA_ESTUDO.equals(categoria) && !CATEGORIA_LAZER.equals(categoria)) {
-            throw new IllegalArgumentException(
-                    "Categoria deve ser " + CATEGORIA_ESTUDO + " ou " + CATEGORIA_LAZER + ".");
+    private static void validarCategoria(Categoria categoria) {
+        if (categoria == null) {
+            throw new IllegalArgumentException("Categoria é obrigatória.");
         }
     }
 
-    private static void validarDisciplinaDaCategoria(Disciplina disciplina, String categoria) {
-        if (disciplina == null && CATEGORIA_ESTUDO.equals(categoria)) {
+    private static void validarDisciplinaDaCategoria(Disciplina disciplina, Categoria categoria) {
+        if (disciplina == null && Categoria.ESTUDO.equals(categoria)) {
             throw new IllegalArgumentException("Tarefa de Estudo exige uma disciplina vinculada.");
         }
     }
 
+    // Getters
     public String getTitulo() {
         return titulo;
     }
@@ -197,19 +216,43 @@ public class Tarefa {
         return dataConclusao;
     }
 
-    public int getDificuldade() {
+    public Dificuldade getDificuldade() {
         return dificuldade;
     }
 
-    public String getCategoria() {
+    public int getDificuldadeValor() {
+        return dificuldade.getValor();
+    }
+
+    public Categoria getCategoria() {
         return categoria;
     }
 
-    public String getStatus() {
+    // Compatibilidade: retorna o valor textual da categoria.
+    public String getCategoriaTexto() {
+        return categoria == null ? null : categoria.getValor();
+    }
+
+    public Status getStatus() {
         return status;
     }
 
-    public String getEvidencia() {
+    // Compatibilidade: retorna o valor textual do status.
+    public String getStatusTexto() {
+        return status == null ? null : status.getValor();
+    }
+
+    public Evidencia getEvidencia() {
         return evidencia;
+    }
+
+    // Compatibilidade: retorna o caminho/URL como String.
+    public String getEvidenciaTexto() {
+        return evidencia == null ? null : evidencia.getCaminhoOuUrl();
+    }
+
+    // Alias antigo esperado por código legado.
+    public String getEvidenciaString() {
+        return getEvidenciaTexto();
     }
 }

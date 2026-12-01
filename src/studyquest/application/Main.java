@@ -176,7 +176,7 @@ public class Main {
 
     private static void exibirTarefa(Tarefa tarefa) {
         String nomeDisciplina = (tarefa.getDisciplina() == null) ? "sem disciplina" : tarefa.getDisciplina().getNome();
-        String evidencia = tarefa.temEvidencia() ? tarefa.getEvidencia() : "sem evidência";
+        String evidencia = tarefa.temEvidencia() ? tarefa.getEvidencia().toString() : "sem evidência";
         System.out.println("[Tarefa] " + tarefa.getTitulo() + " | " + nomeDisciplina
                 + " | " + tarefa.getCategoria() + " | dificuldade " + tarefa.getDificuldade()
                 + " | prazo " + tarefa.getDataLimite().format(FORMATO_DATA_HORA)
