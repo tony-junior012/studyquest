@@ -34,6 +34,10 @@ public class SessaoFocoDAO implements SessaoFocoRepositorio {
     private static final String SQL_LISTAR_POR_PERIODO =
             SELECT_BASE + " WHERE s.data_hora_inicio >= ? AND s.data_hora_inicio < ? ORDER BY s.data_hora_inicio";
 
+    private static final String SQL_LISTAR_POR_USUARIO_E_PERIODO =
+            SELECT_BASE + " WHERE t.usuario_id = ? AND s.data_hora_inicio >= ? AND s.data_hora_inicio < ?"
+            + " ORDER BY s.data_hora_inicio DESC";
+
     @Override
     public int inserir(SessaoFoco sessao) {
         Integer tarefaId = sessao.getTarefa().getId();
@@ -79,6 +83,21 @@ public class SessaoFocoDAO implements SessaoFocoRepositorio {
             return mapearTodas(ps);
         } catch (SQLException e) {
             throw PersistenciaException.de("listar as sessões do período", null, e);
+        }
+    }
+
+    @Override
+    public List<SessaoFoco> listarPorUsuarioEPeriodo(int usuarioId, LocalDateTime inicio, LocalDateTime fim) {
+        if (inicio == null || fim == null || fim.isBefore(inicio)) {
+            throw new IllegalArgumentException("Período inválido: informe início e fim, com fim após o início.");
+        }
+        try (PreparedStatement ps = conexao().prepareStatement(SQL_LISTAR_POR_USUARIO_E_PERIODO)) {
+            ps.setInt(1, usuarioId);
+            ps.setObject(2, inicio);
+            ps.setObject(3, fim);
+            return mapearTodas(ps);
+        } catch (SQLException e) {
+            throw PersistenciaException.de("listar as sessões de foco", null, e);
         }
     }
 

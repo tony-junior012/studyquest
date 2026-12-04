@@ -11,6 +11,7 @@ package studyquest.controller.repositorio;
  */
 
 import java.util.List;
+import studyquest.model.Status;
 import studyquest.model.Tarefa;
 
 /**
@@ -34,6 +35,14 @@ public interface TarefaRepositorio {
     
     /** Lista as tarefas de um usuário, ordenadas pelo prazo. */
     List<Tarefa> listarPorUsuario(int usuarioId);
+
+    /**
+     * Lista as tarefas de um usuário aplicando filtros opcionais.
+     * @param usuarioId dono das tarefas
+     * @param disciplinaId disciplina, ou null para todas
+     * @param status status, ou null para todos
+     */
+    List<Tarefa> filtrar(int usuarioId, Integer disciplinaId, Status status);
 
     /** Lista todas as tarefas registradas no sistema. */
     List<Tarefa> listarTodas();

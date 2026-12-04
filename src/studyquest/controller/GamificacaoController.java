@@ -13,6 +13,7 @@ package studyquest.controller;
 import studyquest.controller.repositorio.GerenciadorTransacao;
 import studyquest.controller.repositorio.TarefaRepositorio;
 import studyquest.controller.repositorio.UsuarioRepositorio;
+import java.time.LocalDateTime;
 import studyquest.model.MotorGamificacao;
 import studyquest.model.SessaoFoco;
 import studyquest.model.Tarefa;
@@ -78,6 +79,26 @@ public class GamificacaoController extends BaseController{
             int variacaoEnergia = usuario.getEnergia() - energiaAntes;
             return new ResultadoRecompensa(
                     xpPrevisto, variacaoEnergia, usuario.getEnergia(), usuario.getNivel(), subiuNivel);
+        }));
+    }
+
+    /**
+     * Conclui a tarefa e aplica a recompensa numa única transação: a tarefa
+     * nunca fica concluída sem recompensa (nem o contrário) se algo falhar.
+     * @param usuarioId ID do estudante.
+     * @param tarefaId ID da tarefa.
+     * @param dataConclusao Momento da conclusão.
+     * @return Resumo da recompensa aplicada.
+     */
+    public ResultadoRecompensa concluirTarefaComRecompensa(int usuarioId, int tarefaId, LocalDateTime dataConclusao) {
+        return executar(() -> transacao.executar(() -> {
+            Tarefa tarefa = tarefaRepositorio.buscarPorId(tarefaId);
+            if (tarefa == null) {
+                throw new RecursoNaoEncontradoException("Tarefa não encontrada (ID: " + tarefaId + ").");
+            }
+            tarefa.concluir(dataConclusao);
+            tarefaRepositorio.atualizar(tarefaId, tarefa);
+            return aplicarRecompensaTarefa(usuarioId, tarefaId);
         }));
     }
 

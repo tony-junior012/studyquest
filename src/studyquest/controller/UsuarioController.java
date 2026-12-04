@@ -87,6 +87,18 @@ public class UsuarioController extends BaseController {
     }
     
     /**
+     * Exclui o perfil. O banco recusa se ainda houver disciplinas ou tarefas,
+     * preservando o histórico do estudante.
+     * @param usuarioId ID do usuário.
+     */
+    public void excluirUsuario(int usuarioId) {
+        executarVoid(() -> {
+            buscarUsuarioObrigatorio(usuarioId);
+            usuarioRepositorio.excluir(usuarioId);
+        });
+    }
+
+    /**
      * Método auxiliar para validar a existência do usuário
      * @param usuarioId ID a ser verificado.
      * @return O usuário encontrado.

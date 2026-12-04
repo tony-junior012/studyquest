@@ -16,6 +16,7 @@ import studyquest.controller.repositorio.DisciplinaRepositorio;
 import studyquest.controller.repositorio.TarefaRepositorio;
 import studyquest.model.Categoria;
 import studyquest.model.Disciplina;
+import studyquest.model.Status;
 import studyquest.model.Tarefa;
 
 /**
@@ -190,6 +191,50 @@ public class TarefaController extends BaseController{
      */
     public List<Tarefa> listarPorUsuario(int usuarioId) {
         return executar(() -> tarefaRepositorio.listarPorUsuario(usuarioId));
+    }
+
+    /**
+     * Lista as tarefas do usuário com filtros opcionais de disciplina e status.
+     * @param usuarioId ID do usuário.
+     * @param disciplinaId Disciplina, ou null para todas.
+     * @param status Status, ou null para todos.
+     * @return Tarefas encontradas (concluídas por último).
+     */
+    public List<Tarefa> filtrar(int usuarioId, Integer disciplinaId, Status status) {
+        return executar(() -> tarefaRepositorio.filtrar(usuarioId, disciplinaId, status));
+    }
+
+    /**
+     * Recalcula Pendente/Atrasada das tarefas abertas do usuário em relação ao
+     * momento informado e grava só as que mudaram. A regra é a de Tarefa.atualizarStatus.
+     * @param usuarioId ID do usuário.
+     * @param agora Momento de referência.
+     * @return Quantidade de tarefas cujo status mudou.
+     */
+    public int atualizarStatusDasTarefas(int usuarioId, LocalDateTime agora) {
+        return executar(() -> {
+            int alteradas = 0;
+            for (Tarefa tarefa : tarefaRepositorio.listarPorUsuario(usuarioId)) {
+                Status anterior = tarefa.getStatus();
+                tarefa.atualizarStatus(agora);
+                if (tarefa.getStatus() != anterior) {
+                    tarefaRepositorio.atualizar(tarefa.getId(), tarefa);
+                    alteradas++;
+                }
+            }
+            return alteradas;
+        });
+    }
+
+    /**
+     * Exclui uma tarefa. O banco recusa se houver sessões de foco registradas.
+     * @param tarefaId ID da tarefa.
+     */
+    public void excluirTarefa(int tarefaId) {
+        executarVoid(() -> {
+            buscarTarefaObrigatoria(tarefaId);
+            tarefaRepositorio.excluir(tarefaId);
+        });
     }
 
     /**

@@ -21,6 +21,7 @@ public class ProgressoUsuario {
     private final int nivel;
     private final int xpTotal;
     private final int limiteXpProximoNivel;
+    private final int xpInicioNivel;
     private final int energiaAtual;
 
     /**
@@ -38,6 +39,7 @@ public class ProgressoUsuario {
         this.nivel = usuario.getNivel();
         this.xpTotal = usuario.getXpTotal();
         this.limiteXpProximoNivel = usuario.getLimiteXpProximoNivel();
+        this.xpInicioNivel = usuario.getXpInicioNivelAtual();
         this.energiaAtual = usuario.getEnergia();
     }
 
@@ -66,6 +68,16 @@ public class ProgressoUsuario {
        return limiteXpProximoNivel; 
     }
     
+    /** @return XP acumulado em que o nível atual começou. */
+    public int getXpInicioNivel() {
+        return xpInicioNivel;
+    }
+
+    /** @return XP que ainda falta para o próximo nível. */
+    public int getXpFaltante() {
+        return limiteXpProximoNivel - xpTotal;
+    }
+
     /** @return Quantidade atual de energia do usuário. */
     public int getEnergiaAtual() {
         return energiaAtual;

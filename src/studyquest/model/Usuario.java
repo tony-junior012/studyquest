@@ -139,6 +139,15 @@ public class Usuario {
         return xpTotal;
     }
  
+    /**
+     * XP acumulado em que o nível atual começou (0 no nível 1). Junto com
+     * getLimiteXpProximoNivel permite mostrar o progresso dentro do nível
+     * sem repetir a fórmula fora desta classe.
+     */
+    public int getXpInicioNivelAtual() {
+        return (nivel == NIVEL_INICIAL) ? 0 : calcularLimiteXp(nivel - 1);
+    }
+
     public int getLimiteXpProximoNivel() {
         return limiteXpProximoNivel;
     }

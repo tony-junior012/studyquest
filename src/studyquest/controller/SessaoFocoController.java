@@ -108,5 +108,16 @@ public class SessaoFocoController extends BaseController{
     public List<SessaoFoco> listarPorPeriodo(LocalDateTime inicio, LocalDateTime fim) {
         return executar(() -> sessaoFocoRepositorio.listarPorPeriodo(inicio, fim));
     }
+
+    /**
+     * Lista as sessões de um usuário em um período (mais recentes primeiro).
+     * @param usuarioId ID do estudante.
+     * @param inicio Início do período (inclusivo).
+     * @param fim Fim do período (exclusivo).
+     * @return Sessões encontradas.
+     */
+    public List<SessaoFoco> listarPorUsuarioEPeriodo(int usuarioId, LocalDateTime inicio, LocalDateTime fim) {
+        return executar(() -> sessaoFocoRepositorio.listarPorUsuarioEPeriodo(usuarioId, inicio, fim));
+    }
     
 }

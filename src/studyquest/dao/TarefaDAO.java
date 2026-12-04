@@ -112,6 +112,40 @@ public class TarefaDAO implements TarefaRepositorio {
         return consultar(SQL_LISTAR_POR_USUARIO, usuarioId, "listar as tarefas do usuário");
     }
 
+    /**
+     * Filtro da tela de missões. Só trechos fixos de SQL são acrescentados;
+     * os valores vão sempre como parâmetros. Concluídas aparecem por último.
+     */
+    @Override
+    public List<Tarefa> filtrar(int usuarioId, Integer disciplinaId, Status status) {
+        StringBuilder sql = new StringBuilder(SELECT_BASE).append(" WHERE t.usuario_id = ?");
+        List<Object> parametros = new ArrayList<>();
+        parametros.add(usuarioId);
+        if (disciplinaId != null) {
+            sql.append(" AND t.disciplina_id = ?");
+            parametros.add(disciplinaId);
+        }
+        if (status != null) {
+            sql.append(" AND t.status = ?");
+            parametros.add(status.name());
+        }
+        sql.append(" ORDER BY (t.status = 'CONCLUIDA'), t.data_limite");
+        List<Tarefa> tarefas = new ArrayList<>();
+        try (PreparedStatement ps = conexao().prepareStatement(sql.toString())) {
+            for (int i = 0; i < parametros.size(); i++) {
+                ps.setObject(i + 1, parametros.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    tarefas.add(mapear(rs));
+                }
+            }
+            return tarefas;
+        } catch (SQLException e) {
+            throw PersistenciaException.de("filtrar as tarefas", null, e);
+        }
+    }
+
     @Override
     public List<Tarefa> listarTodas() {
         return consultar(SQL_LISTAR_TODAS, null, "listar as tarefas");

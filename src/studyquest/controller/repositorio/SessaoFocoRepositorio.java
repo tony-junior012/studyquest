@@ -26,4 +26,7 @@ public interface SessaoFocoRepositorio {
     
     /** Lista sessões de foco realizadas dentro de um intervalo de tempo. */
     List<SessaoFoco> listarPorPeriodo(LocalDateTime inicio, LocalDateTime fim);
+
+    /** Lista as sessões de um usuário no intervalo [inicio, fim), da mais recente para a mais antiga. */
+    List<SessaoFoco> listarPorUsuarioEPeriodo(int usuarioId, LocalDateTime inicio, LocalDateTime fim);
 }
