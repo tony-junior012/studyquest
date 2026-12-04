@@ -22,6 +22,8 @@ public class BarraProgresso extends JComponent {
     private double exibida;
     private boolean definida;
     private javax.swing.Timer animacao;
+    /** Brilho de chegada (0 = nenhum, 1 = máximo), usado quando o XP "pousa" na barra. */
+    private double brilho;
     private Color corPreenchimento;
     private final Color corTrilho;
     private final int altura;
@@ -80,6 +82,17 @@ public class BarraProgresso extends JComponent {
         return accessibleContext;
     }
 
+    /** Pulso de brilho curto, para indicar que um valor chegou à barra. */
+    public void destacar() {
+        Movimento.animar(520, t -> {
+            brilho = Math.sin(Math.PI * t);
+            repaint();
+        }, () -> {
+            brilho = 0;
+            repaint();
+        });
+    }
+
     public void definirCor(Color cor) {
         this.corPreenchimento = cor;
         repaint();
@@ -104,8 +117,17 @@ public class BarraProgresso extends JComponent {
         g2.setColor(corTrilho);
         g2.fillRoundRect(0, y, w, altura, altura, altura);
         int preenchido = (int) Math.round(w * exibida);
+        if (brilho > 0) {
+            // Halo em volta da barra inteira enquanto o pulso dura.
+            int halo = (int) Math.round(3 * brilho);
+            g2.setColor(new Color(corPreenchimento.getRed(), corPreenchimento.getGreen(), corPreenchimento.getBlue(),
+                    (int) (90 * brilho)));
+            g2.fillRoundRect(-halo, y - halo, w + 2 * halo, altura + 2 * halo, altura + 2 * halo, altura + 2 * halo);
+            g2.setColor(corTrilho);
+            g2.fillRoundRect(0, y, w, altura, altura, altura);
+        }
         if (preenchido > 0) {
-            g2.setColor(corPreenchimento);
+            g2.setColor(brilho > 0 ? Movimento.misturar(corPreenchimento, Color.WHITE, 0.35 * brilho) : corPreenchimento);
             g2.fillRoundRect(0, y, Math.max(preenchido, altura), altura, altura, altura);
         }
         g2.dispose();

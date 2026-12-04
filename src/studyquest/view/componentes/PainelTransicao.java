@@ -27,10 +27,15 @@ public class PainelTransicao extends JPanel {
 
     /** Reinicia a transição de entrada (chamar logo após trocar o conteúdo). */
     public void entrar() {
+        entrar(0);
+    }
+
+    /** Entrada com atraso, para várias áreas surgirem em sequência (escalonadas). */
+    public void entrar(int atrasoMs) {
         if (animacao != null) {
             animacao.stop();
         }
-        animacao = Movimento.animar(Movimento.CURTA + 40, t -> {
+        Movimento.animarDepois(atrasoMs, Movimento.CURTA + 80, t -> {
             progresso = (float) t;
             repaint();
         }, null);

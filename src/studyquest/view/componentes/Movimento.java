@@ -1,7 +1,10 @@
 package studyquest.view.componentes;
 
+import java.awt.Color;
 import java.util.function.DoubleConsumer;
+import java.util.function.IntFunction;
 import java.util.prefs.Preferences;
+import javax.swing.JLabel;
 import javax.swing.Timer;
 
 /**
@@ -19,7 +22,12 @@ public final class Movimento {
     /** Duração das barras de XP e Energia (ms). */
     public static final int BARRA = 650;
 
+    /** Duração da contagem de números (ms). */
+    public static final int CONTAGEM = 700;
+
     private static final String CHAVE = "reduzirAnimacoes";
+    private static final String CHAVE_NUMERO = "studyquest.numero";
+    private static final String CHAVE_TIMER = "studyquest.contagem";
     private static final int QUADRO_MS = 15;
     private static Boolean reduzir;
 
@@ -77,8 +85,65 @@ public final class Movimento {
         return timer;
     }
 
+    /** Anima depois de um atraso (para entradas escalonadas). */
+    public static void animarDepois(int atrasoMs, final int duracaoMs, final DoubleConsumer passo, final Runnable fim) {
+        if (!ativo() || atrasoMs <= 0) {
+            animar(duracaoMs, passo, fim);
+            return;
+        }
+        passo.accept(0);
+        Timer espera = new Timer(atrasoMs, e -> animar(duracaoMs, passo, fim));
+        espera.setRepeats(false);
+        espera.start();
+    }
+
+    /**
+     * Conta o número exibido no rótulo do valor anterior até o novo (ex.:
+     * 40 → 100 XP). Na primeira vez, ou sem animações, mostra o valor direto.
+     * Só apresentação: o valor final é exatamente o recebido.
+     */
+    public static void contar(final JLabel rotulo, final int ate, final IntFunction<String> formato) {
+        Object anterior = rotulo.getClientProperty(CHAVE_NUMERO);
+        Object animacao = rotulo.getClientProperty(CHAVE_TIMER);
+        if (animacao instanceof Timer) {
+            ((Timer) animacao).stop();
+        }
+        rotulo.putClientProperty(CHAVE_NUMERO, ate);
+        if (!(anterior instanceof Integer) || (Integer) anterior == ate || !ativo() || !rotulo.isShowing()) {
+            rotulo.setText(formato.apply(ate));
+            return;
+        }
+        final int de = (Integer) anterior;
+        Timer t = animar(CONTAGEM, f -> rotulo.setText(formato.apply((int) Math.round(de + (ate - de) * f))),
+                () -> rotulo.setText(formato.apply(ate)));
+        rotulo.putClientProperty(CHAVE_TIMER, t);
+    }
+
+    /** Mistura linear entre duas cores (t = 0 → a, t = 1 → b). */
+    public static Color misturar(Color a, Color b, double t) {
+        double f = Math.max(0, Math.min(1, t));
+        return new Color(
+                (int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * f),
+                (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * f),
+                (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * f),
+                (int) Math.round(a.getAlpha() + (b.getAlpha() - a.getAlpha()) * f));
+    }
+
+    /** Curva com leve ultrapassagem no fim (para elementos que "assentam" com elasticidade). */
+    public static double elastico(double t) {
+        double c1 = 1.70158;
+        double c3 = c1 + 1;
+        double r = t - 1;
+        return 1 + c3 * r * r * r + c1 * r * r;
+    }
+
+    /** Curva suave nas duas pontas (trajetórias). */
+    public static double suaveNasPontas(double t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
     /** Curva ease-out cúbica: rápida no início, assenta no fim. */
-    static double suavizar(double t) {
+    public static double suavizar(double t) {
         double r = 1 - t;
         return 1 - r * r * r;
     }

@@ -7,6 +7,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -29,7 +30,9 @@ import studyquest.controller.ProgressoUsuario;
 import studyquest.view.componentes.Aviso;
 import studyquest.view.componentes.BarraProgresso;
 import studyquest.view.componentes.Dialogo;
+import studyquest.view.componentes.CamadaEfeitos;
 import studyquest.view.componentes.Icones;
+import studyquest.view.componentes.Movimento;
 import studyquest.view.componentes.PainelTransicao;
 
 /**
@@ -61,6 +64,8 @@ public class JanelaPrincipal {
     private final JFrame janela = new JFrame("StudyQuest");
     private final CardLayout cartoes = new CardLayout();
     private final PainelTransicao conteudo = new PainelTransicao(cartoes);
+    private final CamadaEfeitos efeitos = new CamadaEfeitos();
+    private final NavegacaoLateral navegacao = new NavegacaoLateral();
     private final Aviso aviso = new Aviso();
     private final Map<Tela, ItemNavegacao> itens = new EnumMap<>(Tela.class);
 
@@ -106,6 +111,7 @@ public class JanelaPrincipal {
         raiz.add(area, BorderLayout.CENTER);
 
         janela.setContentPane(raiz);
+        janela.setGlassPane(efeitos);
         janela.setIconImages(Marca.iconesJanela());
         janela.setTitle("StudyQuest — " + contexto.getUsuarioNome());
         janela.setMinimumSize(new Dimension(1100, 680));
@@ -142,6 +148,7 @@ public class JanelaPrincipal {
         for (Map.Entry<Tela, ItemNavegacao> item : itens.entrySet()) {
             item.getValue().definirAtivo(item.getKey() == tela);
         }
+        navegacao.moverPara(itens.get(tela));
         cartoes.show(conteudo, tela.name());
         if (trocou) {
             conteudo.entrar();
@@ -186,6 +193,65 @@ public class JanelaPrincipal {
         aviso.ocultar();
     }
 
+    /** Abre Missões já com a missão indicada selecionada (ex.: clique numa entrega do Painel). */
+    public void abrirMissao(int tarefaId) {
+        tarefas.selecionarAoCarregar(tarefaId);
+        irPara(Tela.MISSOES);
+    }
+
+    /**
+     * Celebra uma recompensa já gravada: o XP e a Energia "voam" de
+     * {@code origem} até as barras da lateral, que então são atualizadas pelo
+     * banco; confete na origem; anúncio se subiu de nível. Sem animações, só
+     * atualiza o resumo (e mostra o anúncio de nível parado).
+     */
+    public void celebrar(studyquest.controller.ResultadoRecompensa r, Component origem) {
+        Point de = centroNaCamada(origem);
+        final boolean[] atualizado = {false};
+        Runnable atualizar = () -> {
+            if (!atualizado[0]) {
+                atualizado[0] = true;
+                dadosAlterados();
+            }
+        };
+        efeitos.confete(de, r.getXpGanho() > 0 ? 34 : 18);
+        boolean voou = false;
+        if (r.getXpGanho() > 0) {
+            efeitos.voar("+" + r.getXpGanho() + " XP", Tema.XP, de, centroNaCamada(barraXp), 0, () -> {
+                atualizar.run();
+                barraXp.destacar();
+            });
+            voou = true;
+        }
+        if (r.getVariacaoEnergia() != 0) {
+            String sinal = r.getVariacaoEnergia() > 0 ? "+" : "−";
+            efeitos.voar("Energia " + sinal + Math.abs(r.getVariacaoEnergia()),
+                    r.getVariacaoEnergia() > 0 ? Tema.ENERGIA_ALTA : Tema.ENERGIA_BAIXA,
+                    de, centroNaCamada(barraEnergia), 160, () -> {
+                        atualizar.run();
+                        barraEnergia.destacar();
+                    });
+            voou = true;
+        }
+        if (!voou) {
+            atualizar.run();
+        }
+        if (r.isSubiuNivel()) {
+            final int nivelNovo = r.getNivelAtual();
+            javax.swing.Timer espera = new javax.swing.Timer(Movimento.ativo() ? 900 : 0,
+                    e -> efeitos.anunciarNivel(nivelNovo, "Você subiu de nível. Continue assim!"));
+            espera.setRepeats(false);
+            espera.start();
+        }
+    }
+
+    private Point centroNaCamada(Component c) {
+        if (c == null || !c.isShowing() || !efeitos.getParent().isShowing()) {
+            return null;
+        }
+        return javax.swing.SwingUtilities.convertPoint(c, c.getWidth() / 2, c.getHeight() / 2, efeitos);
+    }
+
     /** Chamado após qualquer gravação que afete XP, Energia ou nome. */
     public void dadosAlterados() {
         atualizarResumo();
@@ -204,10 +270,10 @@ public class JanelaPrincipal {
         nomeEstudante.setText("<html><div style='width:180px'>" + Aviso.escapar(p.getNome()) + "</div></html>");
         nivel.setText("Nível " + p.getNivel());
         int noNivel = p.getXpTotal() - p.getXpInicioNivel();
-        int necessario = p.getLimiteXpProximoNivel() - p.getXpInicioNivel();
-        textoXp.setText(noNivel + " / " + necessario + " XP");
+        final int necessario = p.getLimiteXpProximoNivel() - p.getXpInicioNivel();
+        Movimento.contar(textoXp, noNivel, v -> v + " / " + necessario + " XP");
         barraXp.definir(noNivel, necessario, p.getXpFaltante() + " XP para o nível " + (p.getNivel() + 1));
-        textoEnergia.setText("Energia " + p.getEnergiaAtual());
+        Movimento.contar(textoEnergia, p.getEnergiaAtual(), v -> "Energia " + v);
         barraEnergia.definirCor(Tema.corEnergia(p.getEnergiaAtual()));
         barraEnergia.definir(p.getEnergiaAtual(), 100, "Energia " + p.getEnergiaAtual() + " de 100");
     }
@@ -256,7 +322,7 @@ public class JanelaPrincipal {
         lateral.setPreferredSize(new Dimension(236, 0));
         lateral.setBorder(BorderFactory.createEmptyBorder(22, 14, 18, 14));
 
-        JPanel topo = new JPanel();
+        JPanel topo = navegacao;
         topo.setOpaque(false);
         topo.setLayout(new BoxLayout(topo, BoxLayout.Y_AXIS));
         JLabel logo = new JLabel(Marca.logotipoHtml(true, 19), Marca.simbolo(30), SwingConstants.LEFT);
@@ -308,6 +374,58 @@ public class JanelaPrincipal {
         return lateral;
     }
 
+    /**
+     * Coluna de navegação que desenha a pílula da tela ativa e a faz deslizar
+     * até o item escolhido, com um marcador âmbar à esquerda.
+     */
+    private static class NavegacaoLateral extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private double y = -1;
+        private double altura;
+        private javax.swing.Timer animacao;
+        private JButton alvo;
+
+        void moverPara(final JButton item) {
+            alvo = item;
+            if (item == null) {
+                return;
+            }
+            if (animacao != null) {
+                animacao.stop();
+            }
+            if (y < 0 || item.getHeight() == 0) {
+                // Primeira exibição (ou ainda sem layout): posiciona no próximo desenho.
+                y = -1;
+                repaint();
+                return;
+            }
+            final double de = y;
+            animacao = Movimento.animar(260, t -> {
+                y = de + (alvo.getY() - de) * Movimento.elastico(t);
+                repaint();
+            }, null);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (alvo == null || alvo.getHeight() == 0) {
+                return;
+            }
+            if (y < 0 || (animacao == null || !animacao.isRunning()) && y != alvo.getY()) {
+                y = alvo.getY();
+            }
+            altura = alvo.getHeight();
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(Tema.LATERAL_ATIVO);
+            g2.fillRoundRect(alvo.getX(), (int) Math.round(y), alvo.getWidth(), (int) altura, 10, 10);
+            g2.setColor(new java.awt.Color(0xE8B54D));
+            g2.fillRoundRect(alvo.getX(), (int) Math.round(y) + 10, 3, (int) altura - 20, 3, 3);
+            g2.dispose();
+        }
+    }
+
     /** Item da navegação lateral, com ícone de linha e marcador da tela ativa. */
     private static class ItemNavegacao extends JButton {
         private static final long serialVersionUID = 1L;
@@ -344,8 +462,9 @@ public class JanelaPrincipal {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            if (ativo || getModel().isRollover() || isFocusOwner()) {
-                g2.setColor(ativo ? Tema.LATERAL_ATIVO : new java.awt.Color(0x1B3B37));
+            // O fundo do item ativo é a pílula deslizante desenhada pela NavegacaoLateral.
+            if (!ativo && (getModel().isRollover() || isFocusOwner())) {
+                g2.setColor(new java.awt.Color(0x1B3B37));
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
             }
             if (isFocusOwner()) {

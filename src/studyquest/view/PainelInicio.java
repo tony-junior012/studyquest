@@ -26,7 +26,9 @@ import studyquest.view.componentes.BarraProgresso;
 import studyquest.view.componentes.Botao;
 import studyquest.view.componentes.EstadoLista;
 import studyquest.view.componentes.Formulario;
+import studyquest.view.componentes.Movimento;
 import studyquest.view.componentes.PainelRolavel;
+import studyquest.view.componentes.PainelTransicao;
 
 /**
  * Painel inicial: progresso (nível, XP, Energia), situação das missões,
@@ -60,6 +62,10 @@ public class PainelInicio {
     private final JLabel concluidas = numero(Tema.SUCESSO);
 
     private final JPanel listaEntregas = coluna();
+    // Áreas que surgem em sequência ao abrir o Painel.
+    private final PainelTransicao areaProgresso = new PainelTransicao(new BorderLayout());
+    private final PainelTransicao areaEntregas = new PainelTransicao(new BorderLayout());
+    private final PainelTransicao areaFoco = new PainelTransicao(new BorderLayout());
     private final JPanel listaSessoes = coluna();
 
     public PainelInicio(ContextoApp contexto, JanelaPrincipal janela) {
@@ -131,12 +137,12 @@ public class PainelInicio {
 
         int noNivel = p.getXpTotal() - p.getXpInicioNivel();
         int necessario = p.getLimiteXpProximoNivel() - p.getXpInicioNivel();
-        nivel.setText("Nível " + p.getNivel());
+        Movimento.contar(nivel, p.getNivel(), v -> "Nível " + v);
         detalheXp.setText(p.getXpTotal() + " XP no total · faltam " + p.getXpFaltante()
                 + " XP para o nível " + (p.getNivel() + 1));
         barraXp.definir(noNivel, necessario, noNivel + " de " + necessario + " XP neste nível");
 
-        energia.setText(String.valueOf(p.getEnergiaAtual()));
+        Movimento.contar(energia, p.getEnergiaAtual(), String::valueOf);
         energia.setForeground(Tema.corEnergia(p.getEnergiaAtual()));
         barraEnergia.definirCor(Tema.corEnergia(p.getEnergiaAtual()));
         barraEnergia.definir(p.getEnergiaAtual(), 100, "Energia " + p.getEnergiaAtual() + " de 100");
@@ -146,7 +152,7 @@ public class PainelInicio {
         for (SessaoFoco s : d.sessoes) {
             totalMin += s.getDuracaoMinutos();
         }
-        minutosFoco.setText(Mensagens.minutos(totalMin));
+        Movimento.contar(minutosFoco, totalMin, Mensagens::minutos);
         detalheFoco.setText(d.sessoes.size() + (d.sessoes.size() == 1 ? " sessão" : " sessões")
                 + " nos últimos 7 dias");
 
@@ -166,13 +172,16 @@ public class PainelInicio {
                 abertas.add(t);
             }
         }
-        pendentes.setText(String.valueOf(nPend));
-        atrasadas.setText(String.valueOf(nAtr));
-        concluidas.setText(String.valueOf(nConc));
+        Movimento.contar(pendentes, nPend, String::valueOf);
+        Movimento.contar(atrasadas, nAtr, String::valueOf);
+        Movimento.contar(concluidas, nConc, String::valueOf);
 
         preencherEntregas(abertas, d.agora);
         preencherSessoes(d.sessoes);
         estado.mostrarConteudo();
+        areaProgresso.entrar(0);
+        areaEntregas.entrar(90);
+        areaFoco.entrar(170);
         if (d.statusAlterados > 0) {
             janela.informacao(d.statusAlterados == 1
                     ? "1 missão passou do prazo e agora aparece como Atrasada."
@@ -201,12 +210,14 @@ public class PainelInicio {
         // listarPorUsuario já vem ordenado pelo prazo.
         int n = Math.min(MAX_ENTREGAS, abertas.size());
         for (int i = 0; i < n; i++) {
-            Tarefa t = abertas.get(i);
-            JPanel linha = new JPanel(new BorderLayout(12, 2));
-            linha.setOpaque(false);
+            final Tarefa t = abertas.get(i);
+            LinhaClicavel linha = new LinhaClicavel(() -> janela.abrirMissao(t.getId()), 120 + i * 55);
             linha.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(i == 0 ? 0 : 1, 0, 0, 0, Tema.LINHA),
-                    BorderFactory.createEmptyBorder(8, 0, 8, 0)));
+                    BorderFactory.createEmptyBorder(8, 8, 8, 8)));
+            linha.setToolTipText("Abrir \"" + t.getTitulo() + "\" em Missões");
+            linha.getAccessibleContext().setAccessibleName(t.getTitulo() + ", "
+                    + Mensagens.prazoRelativo(t.getDataLimite(), agora) + ". Enter abre em Missões.");
             JLabel titulo = new JLabel(t.getTitulo());
             titulo.setFont(Tema.corpo().deriveFont(java.awt.Font.BOLD));
             titulo.setForeground(Tema.TEXTO);
@@ -288,11 +299,14 @@ public class PainelInicio {
         // Coluna única que acompanha a largura da janela; a linha de baixo divide o espaço em duas.
         JPanel linha = new JPanel(new GridLayout(1, 2, 16, 0));
         linha.setOpaque(false);
-        linha.add(entregas);
-        linha.add(foco);
-        progresso.setAlignmentX(Component.LEFT_ALIGNMENT);
+        areaProgresso.add(progresso);
+        areaEntregas.add(entregas);
+        areaFoco.add(foco);
+        linha.add(areaEntregas);
+        linha.add(areaFoco);
+        areaProgresso.setAlignmentX(Component.LEFT_ALIGNMENT);
         linha.setAlignmentX(Component.LEFT_ALIGNMENT);
-        corpo.add(progresso);
+        corpo.add(areaProgresso);
         corpo.add(Box.createVerticalStrut(16));
         corpo.add(linha);
     }
@@ -369,6 +383,120 @@ public class PainelInicio {
     private static void add(JPanel p, JComponent c) {
         c.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(c);
+    }
+
+    /**
+     * Linha de entrega clicável: realce suave ao passar o mouse, foco pelo
+     * teclado (Enter abre) e entrada com esmaecimento escalonado.
+     */
+    private static class LinhaClicavel extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private double sobre;
+        private float entrada;
+        private javax.swing.Timer animacao;
+
+        LinhaClicavel(final Runnable abrir, int atrasoEntrada) {
+            super(new BorderLayout(12, 2));
+            setOpaque(false);
+            setFocusable(true);
+            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseEntered(java.awt.event.MouseEvent e) {
+                    animarSobre(1);
+                }
+
+                @Override
+                public void mouseExited(java.awt.event.MouseEvent e) {
+                    if (!contains(e.getPoint())) {
+                        animarSobre(0);
+                    }
+                }
+
+                @Override
+                public void mouseClicked(java.awt.event.MouseEvent e) {
+                    abrir.run();
+                }
+            });
+            addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override
+                public void focusGained(java.awt.event.FocusEvent e) {
+                    animarSobre(1);
+                }
+
+                @Override
+                public void focusLost(java.awt.event.FocusEvent e) {
+                    animarSobre(0);
+                }
+            });
+            getInputMap().put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "abrir");
+            getInputMap().put(javax.swing.KeyStroke.getKeyStroke("SPACE"), "abrir");
+            getActionMap().put("abrir", new javax.swing.AbstractAction() {
+                private static final long serialVersionUID = 1L;
+
+                @Override
+                public void actionPerformed(java.awt.event.ActionEvent e) {
+                    abrir.run();
+                }
+            });
+            Movimento.animarDepois(atrasoEntrada, 260, t -> {
+                entrada = (float) t;
+                repaint();
+            }, null);
+        }
+
+        private void animarSobre(final double ate) {
+            if (animacao != null) {
+                animacao.stop();
+            }
+            final double de = sobre;
+            animacao = Movimento.animar(140, t -> {
+                sobre = de + (ate - de) * t;
+                repaint();
+            }, null);
+        }
+
+        @Override
+        public javax.accessibility.AccessibleContext getAccessibleContext() {
+            if (accessibleContext == null) {
+                accessibleContext = new AccessibleJPanel() {
+                    private static final long serialVersionUID = 1L;
+
+                    @Override
+                    public javax.accessibility.AccessibleRole getAccessibleRole() {
+                        return javax.accessibility.AccessibleRole.PUSH_BUTTON;
+                    }
+                };
+            }
+            return accessibleContext;
+        }
+
+        @Override
+        public void paint(java.awt.Graphics g) {
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            if (entrada < 1f) {
+                g2.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.max(0f, entrada)));
+                g2.translate(Math.round(10 * (1 - entrada)), 0); // desliza da direita
+            }
+            super.paint(g2);
+            g2.dispose();
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics g) {
+            if (sobre > 0) {
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(Tema.MARCA_SUAVE.getRed(), Tema.MARCA_SUAVE.getGreen(), Tema.MARCA_SUAVE.getBlue(),
+                        (int) (255 * sobre)));
+                g2.fillRoundRect(0, 2, getWidth(), getHeight() - 3, 10, 10);
+                if (isFocusOwner()) {
+                    g2.setColor(Tema.MARCA);
+                    g2.drawRoundRect(0, 2, getWidth() - 1, getHeight() - 4, 10, 10);
+                }
+                g2.dispose();
+            }
+        }
     }
 
     /** Dados carregados juntos na thread do banco. */

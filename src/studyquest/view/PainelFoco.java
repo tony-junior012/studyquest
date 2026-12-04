@@ -79,6 +79,10 @@ public class PainelFoco {
     private final EstadoLista estadoHistorico;
     private final JLabel totalPeriodo = Formulario.secundario(" ");
     private boolean gravando;
+    /** 0 = rodando (teal), 1 = pausado (cinza): a cor do anel transita entre os dois. */
+    private double tomPausa;
+    private double alvoTomPausa;
+    private Timer animTom;
 
     public PainelFoco(ContextoApp contexto, JanelaPrincipal janela) {
         this.contexto = contexto;
@@ -448,7 +452,7 @@ public class PainelFoco {
                     atualizarControles();
                     janela.sucesso((completa ? "Sessão concluída! " : "Sessão registrada. ")
                             + Mensagens.minutos(minutos) + " em \"" + tarefa.getTitulo() + "\": " + Mensagens.recompensa(r));
-                    janela.dadosAlterados();
+                    janela.celebrar(r, mostrador);
                     carregarHistorico();
                 },
                 erro -> {
@@ -473,6 +477,18 @@ public class PainelFoco {
         pausar.setVisible(!parado);
         pausar.setEnabled(!gravando);
         pausar.setText(e == CronometroPomodoro.Estado.PAUSADO ? "Retomar" : "Pausar");
+        double alvo = e == CronometroPomodoro.Estado.PAUSADO ? 1 : 0;
+        if (alvo != alvoTomPausa) {
+            alvoTomPausa = alvo;
+            if (animTom != null) {
+                animTom.stop();
+            }
+            final double de = tomPausa;
+            animTom = studyquest.view.componentes.Movimento.animar(260, t -> {
+                tomPausa = de + (alvo - de) * t;
+                mostrador.repaint();
+            }, null);
+        }
         encerrar.setVisible(!parado);
         encerrar.setEnabled(!gravando);
         if (gravando) {
@@ -534,10 +550,31 @@ public class PainelFoco {
             g2.drawOval(x, y, lado, lado);
 
             boolean ativo = cronometro.emAndamento();
+            boolean rodando = cronometro.getEstado() == CronometroPomodoro.Estado.RODANDO;
+            if (rodando && studyquest.view.componentes.Movimento.ativo()) {
+                // "Respiração": halo que cresce e some num ciclo calmo de 4 s (só decoração).
+                double fase = (System.currentTimeMillis() % 4000) / 4000.0;
+                double r = Math.sin(fase * Math.PI);
+                g2.setStroke(new BasicStroke((float) (2 + 4 * r)));
+                g2.setColor(new java.awt.Color(Tema.MARCA.getRed(), Tema.MARCA.getGreen(), Tema.MARCA.getBlue(),
+                        (int) (20 + 45 * (1 - r))));
+                int extra = (int) Math.round(4 + 3 * r);
+                g2.drawOval(x - extra, y - extra, lado + 2 * extra, lado + 2 * extra);
+                g2.setStroke(new BasicStroke(10f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            }
             double progresso = ativo ? cronometro.getProgresso() : 0;
             if (progresso > 0) {
-                g2.setColor(cronometro.getEstado() == CronometroPomodoro.Estado.PAUSADO ? Tema.LINHA_FORTE : Tema.MARCA);
+                java.awt.Color cor = studyquest.view.componentes.Movimento.misturar(Tema.MARCA, Tema.LINHA_FORTE, tomPausa);
+                g2.setColor(cor);
                 g2.draw(new Arc2D.Double(x, y, lado, lado, 90, -360 * progresso, Arc2D.OPEN));
+                // Ponta do arco: um ponto âmbar marca onde o tempo está.
+                double ang = Math.toRadians(90 - 360 * progresso);
+                double px = x + lado / 2.0 + Math.cos(ang) * lado / 2.0;
+                double py = y + lado / 2.0 - Math.sin(ang) * lado / 2.0;
+                g2.setColor(studyquest.view.componentes.Movimento.misturar(Tema.XP, Tema.LINHA_FORTE, tomPausa));
+                g2.fill(new java.awt.geom.Ellipse2D.Double(px - 7, py - 7, 14, 14));
+                g2.setColor(java.awt.Color.WHITE);
+                g2.fill(new java.awt.geom.Ellipse2D.Double(px - 3, py - 3, 6, 6));
             }
 
             String tempo = ativo ? CronometroPomodoro.formatar(cronometro.getRestanteMilis())

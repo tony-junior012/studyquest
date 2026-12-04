@@ -149,7 +149,7 @@ Cores e fontes estão centralizadas em `studyquest.view.Tema`.
   `STUDYQUEST_TEST_DB_USER=root`, `STUDYQUEST_TEST_DB_PASSWORD=<sua senha>`.
   Cada teste cria um usuário próprio e apaga só o que criou. Com banco: 62 testes.
 
-O refinamento visual (seletores de data, filtro por período, animações) está registrado em `docs/REFINAMENTO_UI.md`,
+O refinamento visual (seletores de data, filtro por período, animações, celebrações de XP e nível) está registrado em `docs/REFINAMENTO_UI.md`,
 com capturas em `docs/capturas/`.
 
 ## Esquema do banco

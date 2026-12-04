@@ -93,6 +93,35 @@ Todas as animações rodam em `javax.swing.Timer`, na Event Dispatch Thread, e s
 **Reduzir animações** (Perfil → Preferências) ou `-Dstudyquest.animacoes=false` desliga as transições: tudo aparece
 direto no estado final. A escolha é guardada nas preferências do usuário do sistema operacional, não no banco.
 
+### Segunda rodada: movimento e interação
+
+Esta rodada deixou a interface mais viva. Os efeitos são só visuais: rodam depois da confirmação do banco e não mudam
+nenhuma regra, valor, cronômetro nem ordem de operação.
+
+| Elemento | Comportamento |
+|---|---|
+| Celebração ao concluir (missão ou Pomodoro) | Confete sai do botão (ou do mostrador do Modo Foco). Uma ficha "+N XP" voa em curva até a barra de XP. Uma ficha de Energia (verde ou vermelha) voa até a barra de Energia. As barras só são relidas do banco quando a ficha chega e então dão um brilho. |
+| Novo nível | Cartão central com medalha âmbar, raios girando e confete. Fecha com clique, Enter, Esc ou Espaço, ou sozinho após 3,6 s. Só aparece se o resultado gravado indicar subida de nível. |
+| Navegação lateral | A pílula do item ativo desliza até o novo item (260 ms, com leve elástico). Os números da lateral contam até o valor novo. |
+| Botões | Mudam de cor suavemente no hover e encolhem para 96% ao pressionar, voltando com elástico. |
+| Tabelas | A linha sob o mouse ganha um realce leve. Uma missão aberta pelo Painel é selecionada e pisca em âmbar. |
+| Painel | Os blocos entram em sequência. Os números (nível, Energia, minutos, contadores) contam até o valor. Cada próxima entrega é clicável, inclusive pelo teclado, e abre a missão em Missões. |
+| Modo Foco | Halo que "respira" enquanto o tempo corre. O arco muda de cor ao pausar e tem um ponto âmbar na ponta. |
+| Calendário | A grade desliza para o lado ao trocar de mês. |
+| Estados vazios e de erro | Ilustração desenhada em código: uma prancheta que flutua devagar com estrela cintilante, ou um plugue desconectado em caso de erro. |
+
+Com "Reduzir animações" ligado, não há confete nem voo: as barras atualizam na hora e o cartão de nível aparece
+parado. Todos os efeitos são `javax.swing.Timer` na EDT, numa camada transparente (glass pane) que só fica visível
+e só tem timer ativo enquanto há efeito na tela. Nenhuma biblioteca externa foi adicionada.
+
+Verificação desta rodada:
+
+- JUnit 30/30 sem banco e 62/62 com banco de teste.
+- Fluxos F1–F12 todos OK. No F6, a barra de XP termina em 60/100 lido do banco, mesmo com a ficha voando.
+- Medição das animações OK.
+- Quadros capturados da janela real, com e sem animações.
+- Depois de fechar o cartão de nível, a camada de efeitos fica invisível e inativa.
+
 ## Validação após o refinamento
 
 | Verificação | Resultado |
@@ -137,3 +166,12 @@ As telas finais estão em `docs/capturas/`:
 - histórico com período inválido;
 - perfil com preferências;
 - estado vazio.
+
+Quadros da segunda rodada (14 a 19):
+
+- confete e fichas de XP/Energia;
+- cartão de novo nível;
+- hover e destaque de linha;
+- Modo Foco rodando;
+- calendário trocando de mês;
+- estado vazio ilustrado.

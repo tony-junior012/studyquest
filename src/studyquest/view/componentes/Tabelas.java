@@ -47,10 +47,66 @@ public final class Tabelas {
         cabecalho.setPreferredSize(new Dimension(0, 34));
         cabecalho.setDefaultRenderer(new CelulaCabecalho());
 
+        // Linha sob o mouse ganha um realce leve (mostra o que será selecionado).
+        java.awt.event.MouseAdapter sobre = new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent e) {
+                definirLinhaSobre(tabela, tabela.rowAtPoint(e.getPoint()));
+            }
+
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                definirLinhaSobre(tabela, -1);
+            }
+        };
+        tabela.addMouseMotionListener(sobre);
+        tabela.addMouseListener(sobre);
+
         JScrollPane rolagem = new JScrollPane(tabela);
         rolagem.setBorder(BorderFactory.createLineBorder(Tema.LINHA));
         rolagem.getViewport().setBackground(Tema.SUPERFICIE);
         return rolagem;
+    }
+
+    private static final String LINHA_SOBRE = "studyquest.linhaSobre";
+    private static final String DESTAQUE = "studyquest.destaque";
+    private static final Color FUNDO_SOBRE = new Color(0xF1F6F5);
+
+    private static void definirLinhaSobre(JTable tabela, int linha) {
+        Object atual = tabela.getClientProperty(LINHA_SOBRE);
+        if (atual instanceof Integer && (Integer) atual == linha) {
+            return;
+        }
+        tabela.putClientProperty(LINHA_SOBRE, linha);
+        tabela.repaint();
+    }
+
+    /**
+     * Destaca uma linha com um brilho âmbar que se desfaz (ex.: missão aberta
+     * a partir do Painel), para o olho achar onde ela está.
+     */
+    public static void destacarLinha(final JTable tabela, final int linha) {
+        Movimento.animar(1100, t -> {
+            tabela.putClientProperty(DESTAQUE, new double[] {linha, t});
+            tabela.repaint();
+        }, () -> {
+            tabela.putClientProperty(DESTAQUE, null);
+            tabela.repaint();
+        });
+    }
+
+    /** Fundo de uma célula conforme seleção, destaque animado e mouse sobre a linha. */
+    public static Color fundoLinha(JTable t, int linha, boolean selecionada) {
+        Color base = selecionada ? Tema.SELECAO : Tema.SUPERFICIE;
+        Object sobre = t.getClientProperty(LINHA_SOBRE);
+        if (!selecionada && sobre instanceof Integer && (Integer) sobre == linha) {
+            base = FUNDO_SOBRE;
+        }
+        Object destaque = t.getClientProperty(DESTAQUE);
+        if (destaque instanceof double[] && (int) ((double[]) destaque)[0] == linha) {
+            return Movimento.misturar(Tema.XP_SUAVE, base, ((double[]) destaque)[1]);
+        }
+        return base;
     }
 
     /** Célula de texto com recuo e texto secundário para valores vazios. */
@@ -64,7 +120,7 @@ public final class Tabelas {
             setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
             boolean vazio = valor == null || "—".equals(valor);
             setForeground(vazio ? Tema.TEXTO_SECUNDARIO : Tema.TEXTO);
-            setBackground(selecionada ? Tema.SELECAO : Tema.SUPERFICIE);
+            setBackground(fundoLinha(t, linha, selecionada));
             setText(valor == null ? "—" : valor.toString());
             // Texto cortado por falta de largura: a dica mostra o valor completo.
             int largura = t.getColumnModel().getColumn(coluna).getWidth() - 24;
@@ -99,7 +155,7 @@ public final class Tabelas {
                                                            boolean foco, int linha, int coluna) {
                 Status status = (Status) valor;
                 Selo selo = new Selo(status == null ? "" : status.getValor(), corTexto(status), corFundo(status));
-                selo.setBackground(selecionada ? Tema.SELECAO : Tema.SUPERFICIE);
+                selo.setBackground(fundoLinha(t, linha, selecionada));
                 return selo;
             }
         };
@@ -126,7 +182,7 @@ public final class Tabelas {
             public Component getTableCellRendererComponent(JTable t, Object valor, boolean selecionada,
                                                            boolean foco, int linha, int coluna) {
                 Pontos pontos = new Pontos(valor == null ? 0 : (Integer) valor);
-                pontos.setBackground(selecionada ? Tema.SELECAO : Tema.SUPERFICIE);
+                pontos.setBackground(fundoLinha(t, linha, selecionada));
                 return pontos;
             }
         };

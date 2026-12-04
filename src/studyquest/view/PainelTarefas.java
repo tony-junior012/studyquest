@@ -54,6 +54,8 @@ public class PainelTarefas {
     private final Botao excluir = new Botao("Excluir", Botao.Estilo.PERIGO);
 
     private List<Disciplina> disciplinas = new ArrayList<>();
+    /** Missão a selecionar e destacar quando a lista carregar (aberta a partir do Painel). */
+    private Integer selecionarDepois;
     private boolean atualizandoFiltros;
 
     public PainelTarefas(ContextoApp contexto, JanelaPrincipal janela) {
@@ -184,6 +186,15 @@ public class PainelTarefas {
         }, this::mostrarFalha);
     }
 
+    /** Na próxima carga, limpa os filtros, seleciona e destaca esta missão. */
+    public void selecionarAoCarregar(int tarefaId) {
+        selecionarDepois = tarefaId;
+        atualizandoFiltros = true;
+        filtroDisciplina.setSelectedIndex(0);
+        filtroStatus.setSelectedIndex(0);
+        atualizandoFiltros = false;
+    }
+
     /** Abre o formulário de nova missão. */
     public void novaTarefa() {
         final int usuarioId = contexto.getUsuarioId();
@@ -235,15 +246,24 @@ public class PainelTarefas {
             }
         } else {
             estado.mostrarConteudo();
+            if (selecionarDepois != null) {
+                idSelecionado = selecionarDepois;
+            }
             if (idSelecionado != null) {
                 for (int i = 0; i < tarefas.size(); i++) {
                     if (idSelecionado.equals(tarefas.get(i).getId())) {
                         tabela.setRowSelectionInterval(i, i);
+                        tabela.scrollRectToVisible(tabela.getCellRect(i, 0, true));
+                        if (selecionarDepois != null) {
+                            Tabelas.destacarLinha(tabela, i);
+                            tabela.requestFocusInWindow();
+                        }
                         break;
                     }
                 }
             }
         }
+        selecionarDepois = null;
         atualizarBotoes();
     }
 
@@ -323,7 +343,7 @@ public class PainelTarefas {
         contexto.executar(() -> contexto.gamificacao().concluirTarefaComRecompensa(usuarioId, t.getId(), agora),
                 r -> {
                     janela.sucesso("Missão concluída: " + Mensagens.recompensa(r));
-                    janela.dadosAlterados();
+                    janela.celebrar(r, concluir); // atualiza o resumo quando o XP "pousa" na barra
                     consultar();
                 },
                 erro -> {

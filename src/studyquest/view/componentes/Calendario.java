@@ -112,8 +112,12 @@ public class Calendario extends JPanel {
 
     /** Move o cursor; se sair do mês, o mês acompanha. */
     public void moverCursor(LocalDate data) {
+        YearMonth anterior = mes;
         cursor = data;
         mes = YearMonth.from(data);
+        if (!mes.equals(anterior)) {
+            grade.deslizar(mes.isAfter(anterior) ? 1 : -1);
+        }
         atualizar();
     }
 
@@ -173,6 +177,21 @@ public class Calendario extends JPanel {
         private static final int ALTURA = 32;
         private static final int CABECALHO = 24;
         private LocalDate sobre;
+        /** Troca de mês: 0 = começando a entrar, 1 = no lugar. */
+        private float deslize = 1f;
+        private int direcao;
+        private javax.swing.Timer animacao;
+
+        void deslizar(int sentido) {
+            direcao = sentido;
+            if (animacao != null) {
+                animacao.stop();
+            }
+            animacao = Movimento.animar(220, t -> {
+                deslize = (float) t;
+                repaint();
+            }, null);
+        }
 
         @Override
         public javax.accessibility.AccessibleContext getAccessibleContext() {
@@ -302,6 +321,11 @@ public class Calendario extends JPanel {
                 dia = dia.plus(1);
             }
 
+            if (deslize < 1f) {
+                // O mês novo entra pelo lado da navegação (próximo = da direita).
+                g2.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.max(0f, deslize)));
+                g2.translate(Math.round(direcao * 28 * (1 - deslize)), 0);
+            }
             Font normal = Tema.corpo();
             Font forte = normal.deriveFont(Font.BOLD);
             LocalDate d = inicioDaGrade(mes);
