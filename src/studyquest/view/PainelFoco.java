@@ -1,0 +1,532 @@
+package studyquest.view;
+
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.RenderingHints;
+import java.awt.Toolkit;
+import java.awt.geom.Arc2D;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.JTable;
+import javax.swing.SpinnerNumberModel;
+import javax.swing.Timer;
+import javax.swing.table.AbstractTableModel;
+import studyquest.model.MotorGamificacao;
+import studyquest.model.SessaoFoco;
+import studyquest.model.Tarefa;
+import studyquest.view.componentes.BordaCampo;
+import studyquest.view.componentes.Botao;
+import studyquest.view.componentes.Dialogo;
+import studyquest.view.componentes.EstadoLista;
+import studyquest.view.componentes.Formulario;
+import studyquest.view.componentes.Tabelas;
+
+/**
+ * Modo Foco (Pomodoro): contagem regressiva vinculada a uma missão em aberto.
+ * Ao terminar, a sessão é gravada e convertida em XP. O histórico consulta as
+ * sessões do estudante no período escolhido.
+ */
+public class PainelFoco {
+
+    private static final String[] PERIODOS = {"Hoje", "Últimos 7 dias", "Últimos 30 dias"};
+    private static final int[] DIAS_PERIODO = {0, 6, 29};
+
+    private final ContextoApp contexto;
+    private final JanelaPrincipal janela;
+    private final JPanel painel = new JPanel(new BorderLayout(0, 16));
+    private final CronometroPomodoro cronometro = new CronometroPomodoro();
+    private final Timer tique = new Timer(250, e -> aoTique());
+
+    private final JComboBox<Tarefa> missao = new JComboBox<>();
+    private final JLabel erroMissao;
+    private final JSpinner duracao = new JSpinner(new SpinnerNumberModel(
+            SessaoFoco.DURACAO_POMODORO_MINUTOS, 1, SessaoFoco.DURACAO_MAXIMA_MINUTOS, 5));
+    private final Mostrador mostrador = new Mostrador();
+    private final JLabel dica = Formulario.secundario(" ");
+    private final Botao iniciar = new Botao("Iniciar foco", Botao.Estilo.PRIMARIO);
+    private final Botao pausar = new Botao("Pausar", Botao.Estilo.SECUNDARIO);
+    private final Botao encerrar = new Botao("Encerrar", Botao.Estilo.SECUNDARIO);
+
+    private final JComboBox<String> periodo = new JComboBox<>(PERIODOS);
+    private final ModeloSessoes modelo = new ModeloSessoes();
+    private final JTable tabela = new JTable(modelo);
+    private final EstadoLista estadoHistorico;
+    private final JLabel totalPeriodo = Formulario.secundario(" ");
+    private boolean gravando;
+
+    public PainelFoco(ContextoApp contexto, JanelaPrincipal janela) {
+        this.contexto = contexto;
+        this.janela = janela;
+        painel.setOpaque(false);
+        painel.add(Formulario.cabecalho("Modo Foco",
+                "Escolha uma missão e concentre-se. Cada minuto concluído vale "
+                        + MotorGamificacao.XP_POR_MINUTO_FOCO + " XP."), BorderLayout.NORTH);
+
+        // --- Sessão ---
+        missao.setFont(Tema.corpo());
+        missao.setRenderer(new RenderizadorMissao());
+        missao.getAccessibleContext().setAccessibleName("Missão da sessão de foco");
+        duracao.setFont(Tema.corpo());
+        BordaCampo.aplicar(duracao);
+        duracao.addChangeListener(e -> mostrador.repaint());
+        ((JSpinner.DefaultEditor) duracao.getEditor()).getTextField().setHorizontalAlignment(javax.swing.JTextField.LEFT);
+        duracao.getAccessibleContext().setAccessibleName("Duração em minutos");
+        JPanel linhaDuracao = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        linhaDuracao.setOpaque(false);
+        duracao.setPreferredSize(new Dimension(90, 36));
+        linhaDuracao.add(duracao);
+        for (final int minutos : new int[] {25, 50}) {
+            Botao atalho = new Botao(minutos + " min", Botao.Estilo.DISCRETO);
+            atalho.addActionListener(e -> duracao.setValue(minutos));
+            atalho.setToolTipText("Definir " + minutos + " minutos");
+            linhaDuracao.add(atalho);
+        }
+
+        Formulario f = new Formulario();
+        erroMissao = f.adicionar("Missão", true, missao, null);
+        f.adicionar("Duração (minutos)", true, linhaDuracao, "De 1 a " + SessaoFoco.DURACAO_MAXIMA_MINUTOS + " minutos.");
+
+        iniciar.addActionListener(e -> iniciar());
+        pausar.addActionListener(e -> pausarOuRetomar());
+        encerrar.addActionListener(e -> encerrarAntes());
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+        botoes.setOpaque(false);
+        botoes.add(iniciar);
+        botoes.add(pausar);
+        botoes.add(encerrar);
+        dica.setHorizontalAlignment(JLabel.CENTER);
+
+        JPanel sessao = superficie();
+        sessao.setLayout(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.gridy = 0;
+        sessao.add(Formulario.titulo("Sessão", Tema.subtitulo()), c);
+        c.gridy = 1;
+        c.insets = new Insets(12, 0, 0, 0);
+        sessao.add(f.getPainel(), c);
+        c.gridy = 2;
+        c.fill = GridBagConstraints.NONE;
+        c.insets = new Insets(8, 0, 0, 0);
+        sessao.add(mostrador, c);
+        c.gridy = 3;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(6, 0, 0, 0);
+        sessao.add(dica, c);
+        c.gridy = 4;
+        c.insets = new Insets(14, 0, 0, 0);
+        sessao.add(botoes, c);
+        c.gridy = 5;
+        c.weighty = 1;
+        sessao.add(javax.swing.Box.createVerticalGlue(), c);
+
+        // --- Histórico ---
+        periodo.setFont(Tema.corpo());
+        periodo.setSelectedIndex(1);
+        periodo.getAccessibleContext().setAccessibleName("Período do histórico");
+        periodo.addActionListener(e -> carregarHistorico());
+        JComponent rolagem = Tabelas.estilizar(tabela);
+        int[] larguras = {130, 220, 150, 80};
+        for (int i = 0; i < larguras.length; i++) {
+            tabela.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
+        }
+        tabela.getAccessibleContext().setAccessibleName("Histórico de sessões de foco");
+        estadoHistorico = new EstadoLista(rolagem);
+
+        JPanel historico = superficie();
+        historico.setLayout(new BorderLayout(0, 12));
+        JPanel topo = new JPanel(new BorderLayout(12, 0));
+        topo.setOpaque(false);
+        topo.add(Formulario.titulo("Histórico", Tema.subtitulo()), BorderLayout.WEST);
+        topo.add(periodo, BorderLayout.EAST);
+        historico.add(topo, BorderLayout.NORTH);
+        historico.add(estadoHistorico.getPainel(), BorderLayout.CENTER);
+        historico.add(totalPeriodo, BorderLayout.SOUTH);
+
+        JPanel corpo = new JPanel(new GridBagLayout());
+        corpo.setOpaque(false);
+        GridBagConstraints g = new GridBagConstraints();
+        g.gridy = 0;
+        g.fill = GridBagConstraints.BOTH;
+        g.weighty = 1;
+        g.gridx = 0;
+        g.weightx = 0.42;
+        g.insets = new Insets(0, 0, 0, 8);
+        corpo.add(sessao, g);
+        g.gridx = 1;
+        g.weightx = 0.58;
+        g.insets = new Insets(0, 8, 0, 0);
+        corpo.add(historico, g);
+        sessao.setPreferredSize(new Dimension(380, 10));
+        historico.setPreferredSize(new Dimension(440, 10));
+        painel.add(corpo, BorderLayout.CENTER);
+        atualizarControles();
+    }
+
+    public JPanel getPainel() {
+        return painel;
+    }
+
+    /** Há uma contagem iniciada (rodando ou pausada)? */
+    public boolean emAndamento() {
+        return cronometro.emAndamento();
+    }
+
+    /** Descarta a sessão atual sem registrar (ao sair ou trocar de estudante). */
+    public void descartar() {
+        tique.stop();
+        cronometro.parar();
+        atualizarControles();
+    }
+
+    /** Recarrega as missões em aberto e o histórico. Não interfere numa sessão em andamento. */
+    public void recarregar() {
+        if (!cronometro.emAndamento()) {
+            carregarMissoes();
+        }
+        carregarHistorico();
+    }
+
+    private void carregarMissoes() {
+        final int usuarioId = contexto.getUsuarioId();
+        final Tarefa anterior = (Tarefa) missao.getSelectedItem();
+        contexto.executar(() -> {
+            contexto.tarefas().atualizarStatusDasTarefas(usuarioId, LocalDateTime.now());
+            List<Tarefa> abertas = new ArrayList<>();
+            for (Tarefa t : contexto.tarefas().listarPorUsuario(usuarioId)) {
+                if (!t.estaConcluida()) {
+                    abertas.add(t);
+                }
+            }
+            return abertas;
+        }, abertas -> {
+            missao.removeAllItems();
+            for (Tarefa t : abertas) {
+                missao.addItem(t);
+                if (anterior != null && anterior.getId().equals(t.getId())) {
+                    missao.setSelectedItem(t);
+                }
+            }
+            Formulario.erro(missao, erroMissao, abertas.isEmpty()
+                    ? "Nenhuma missão em aberto. Crie uma em Missões para focar nela." : null);
+            atualizarControles();
+        }, erro -> janela.erro(Mensagens.de(erro)));
+    }
+
+    private void carregarHistorico() {
+        estadoHistorico.mostrarCarregando();
+        final int usuarioId = contexto.getUsuarioId();
+        final int indice = periodo.getSelectedIndex();
+        final LocalDateTime inicio = LocalDate.now().minusDays(DIAS_PERIODO[indice]).atStartOfDay();
+        final LocalDateTime fim = LocalDate.now().plusDays(1).atStartOfDay();
+        contexto.executar(() -> contexto.sessoes().listarPorUsuarioEPeriodo(usuarioId, inicio, fim), sessoes -> {
+            modelo.definir(sessoes);
+            int total = 0;
+            for (SessaoFoco s : sessoes) {
+                total += s.getDuracaoMinutos();
+            }
+            totalPeriodo.setText(sessoes.isEmpty() ? " " : sessoes.size()
+                    + (sessoes.size() == 1 ? " sessão" : " sessões") + " · " + Mensagens.minutos(total) + " de foco · +"
+                    + (total * MotorGamificacao.XP_POR_MINUTO_FOCO) + " XP");
+            if (sessoes.isEmpty()) {
+                estadoHistorico.mostrarVazio("Nenhuma sessão " + (indice == 0 ? "hoje" : "neste período"),
+                        "As sessões concluídas no Modo Foco aparecem aqui.", null);
+            } else {
+                estadoHistorico.mostrarConteudo();
+            }
+        }, erro -> {
+            Botao tentar = new Botao("Tentar novamente", Botao.Estilo.SECUNDARIO);
+            tentar.addActionListener(e -> carregarHistorico());
+            estadoHistorico.mostrarErro(Mensagens.de(erro), tentar);
+        });
+    }
+
+    private void iniciar() {
+        if (missao.getSelectedItem() == null) {
+            Formulario.erro(missao, erroMissao, "Escolha a missão em que vai focar.");
+            return;
+        }
+        Formulario.erro(missao, erroMissao, null);
+        janela.limparAviso();
+        cronometro.iniciar((Integer) duracao.getValue());
+        tique.start();
+        atualizarControles();
+    }
+
+    private void pausarOuRetomar() {
+        if (cronometro.getEstado() == CronometroPomodoro.Estado.RODANDO) {
+            cronometro.pausar();
+        } else if (cronometro.getEstado() == CronometroPomodoro.Estado.PAUSADO) {
+            cronometro.retomar();
+        }
+        atualizarControles();
+    }
+
+    private void aoTique() {
+        if (cronometro.terminou() && !gravando) {
+            tique.stop();
+            Toolkit.getDefaultToolkit().beep();
+            registrar(cronometro.getMinutosPlanejados(), true);
+        }
+        mostrador.repaint();
+    }
+
+    /** Encerrar antes do fim: registrar os minutos já focados ou descartar. */
+    private void encerrarAntes() {
+        if (!cronometro.emAndamento()) {
+            return;
+        }
+        boolean estavaRodando = cronometro.getEstado() == CronometroPomodoro.Estado.RODANDO;
+        if (estavaRodando) {
+            cronometro.pausar();
+            atualizarControles();
+        }
+        final int minutos = cronometro.getMinutosCompletos();
+        if (minutos < 1) {
+            if (Dialogo.confirmar(janela.getJanela(), "Descartar sessão?",
+                    "Menos de 1 minuto foi focado, então não há o que registrar.", "Descartar sessão", true)) {
+                descartar();
+            } else if (estavaRodando) {
+                cronometro.retomar();
+                atualizarControles();
+            }
+            return;
+        }
+        JLabel texto = new JLabel("<html><div style='width:340px'>Você focou " + Mensagens.minutos(minutos)
+                + " de " + Mensagens.minutos(cronometro.getMinutosPlanejados())
+                + ". Registrar agora vale +" + (minutos * MotorGamificacao.XP_POR_MINUTO_FOCO)
+                + " XP. Descartar não grava nada.</div></html>");
+        texto.setFont(Tema.corpo());
+        texto.setForeground(Tema.TEXTO_SECUNDARIO);
+        final Dialogo dialogo = new Dialogo(janela.getJanela(), "Encerrar sessão de foco", null, texto);
+        final boolean[] descartarEscolhido = {false};
+        Botao descartarBotao = new Botao("Descartar", Botao.Estilo.PERIGO);
+        descartarBotao.addActionListener(e -> {
+            descartarEscolhido[0] = true;
+            dialogo.fechar();
+        });
+        Botao registrarBotao = new Botao("Registrar " + minutos + " min", Botao.Estilo.PRIMARIO);
+        registrarBotao.addActionListener(e -> dialogo.concluir());
+        dialogo.definirAcoes(new Botao("Continuar focando", Botao.Estilo.SECUNDARIO), registrarBotao);
+        dialogo.adicionarAcaoExtra(descartarBotao);
+        dialogo.exibir(520);
+        if (dialogo.foiConfirmado()) {
+            tique.stop();
+            registrar(minutos, false);
+        } else if (descartarEscolhido[0]) {
+            descartar();
+            janela.informacao("Sessão descartada. Nada foi registrado.");
+        } else if (estavaRodando) {
+            cronometro.retomar();
+            atualizarControles();
+        }
+    }
+
+    /** Grava a sessão e converte em XP (transação no controller). */
+    private void registrar(final int minutos, final boolean completa) {
+        final Tarefa tarefa = (Tarefa) missao.getSelectedItem();
+        final LocalDateTime inicio = cronometro.getInicio();
+        final int usuarioId = contexto.getUsuarioId();
+        gravando = true;
+        atualizarControles();
+        contexto.executar(() -> contexto.sessoes().registrarSessaoEConverterXp(usuarioId, tarefa.getId(), inicio, minutos),
+                r -> {
+                    gravando = false;
+                    cronometro.parar();
+                    atualizarControles();
+                    janela.sucesso((completa ? "Sessão concluída! " : "Sessão registrada. ")
+                            + Mensagens.minutos(minutos) + " em \"" + tarefa.getTitulo() + "\": " + Mensagens.recompensa(r));
+                    janela.dadosAlterados();
+                    carregarHistorico();
+                },
+                erro -> {
+                    gravando = false;
+                    // Mantém a sessão pausada para o estudante tentar registrar de novo.
+                    if (cronometro.getEstado() == CronometroPomodoro.Estado.RODANDO) {
+                        cronometro.pausar();
+                    }
+                    atualizarControles();
+                    janela.erro("A sessão não foi registrada: " + Mensagens.de(erro));
+                });
+    }
+
+    /** Habilita só os controles que fazem sentido no estado atual. */
+    private void atualizarControles() {
+        CronometroPomodoro.Estado e = cronometro.getEstado();
+        boolean parado = e == CronometroPomodoro.Estado.PARADO;
+        missao.setEnabled(parado && !gravando);
+        duracao.setEnabled(parado && !gravando);
+        iniciar.setVisible(parado);
+        iniciar.setEnabled(!gravando && missao.getItemCount() > 0);
+        pausar.setVisible(!parado);
+        pausar.setEnabled(!gravando);
+        pausar.setText(e == CronometroPomodoro.Estado.PAUSADO ? "Retomar" : "Pausar");
+        encerrar.setVisible(!parado);
+        encerrar.setEnabled(!gravando);
+        if (gravando) {
+            dica.setText("Registrando a sessão…");
+        } else if (parado) {
+            dica.setText(missao.getItemCount() == 0 ? " " : "Pausas não contam como tempo de foco.");
+        } else {
+            Tarefa t = (Tarefa) missao.getSelectedItem();
+            dica.setText(t == null ? " " : "Focando em \"" + t.getTitulo() + "\"");
+        }
+        mostrador.repaint();
+    }
+
+    private static JPanel superficie() {
+        JPanel p = new JPanel();
+        p.setBackground(Tema.SUPERFICIE);
+        p.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Tema.LINHA),
+                BorderFactory.createEmptyBorder(18, 20, 18, 20)));
+        return p;
+    }
+
+    /** Anel de progresso com o tempo restante no centro. */
+    private class Mostrador extends JComponent {
+        private static final long serialVersionUID = 1L;
+
+        Mostrador() {
+            setPreferredSize(new Dimension(220, 220));
+            setMinimumSize(new Dimension(180, 180));
+            getAccessibleContext().setAccessibleName("Tempo restante da sessão");
+        }
+
+        @Override
+        public javax.accessibility.AccessibleContext getAccessibleContext() {
+            // JComponent puro não cria contexto acessível; leitores de tela o tratam como barra de progresso.
+            if (accessibleContext == null) {
+                accessibleContext = new AccessibleJComponent() {
+                    private static final long serialVersionUID = 1L;
+
+                    @Override
+                    public javax.accessibility.AccessibleRole getAccessibleRole() {
+                        return javax.accessibility.AccessibleRole.PROGRESS_BAR;
+                    }
+                };
+            }
+            return accessibleContext;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int lado = Math.min(getWidth(), getHeight()) - 16;
+            int x = (getWidth() - lado) / 2;
+            int y = (getHeight() - lado) / 2;
+            g2.setStroke(new BasicStroke(10f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.setColor(Tema.MARCA_SUAVE);
+            g2.drawOval(x, y, lado, lado);
+
+            boolean ativo = cronometro.emAndamento();
+            double progresso = ativo ? cronometro.getProgresso() : 0;
+            if (progresso > 0) {
+                g2.setColor(cronometro.getEstado() == CronometroPomodoro.Estado.PAUSADO ? Tema.LINHA_FORTE : Tema.MARCA);
+                g2.draw(new Arc2D.Double(x, y, lado, lado, 90, -360 * progresso, Arc2D.OPEN));
+            }
+
+            String tempo = ativo ? CronometroPomodoro.formatar(cronometro.getRestanteMilis())
+                    : CronometroPomodoro.formatar(((Integer) duracao.getValue()) * 60_000L);
+            String estado = !ativo ? "pronto" : cronometro.getEstado() == CronometroPomodoro.Estado.PAUSADO
+                    ? "pausado" : "restantes";
+            Font grande = Tema.fonte(Font.BOLD, 40f);
+            g2.setFont(grande);
+            g2.setColor(Tema.TEXTO);
+            FontMetrics fm = g2.getFontMetrics();
+            int cy = getHeight() / 2;
+            g2.drawString(tempo, (getWidth() - fm.stringWidth(tempo)) / 2, cy + fm.getAscent() / 2 - 8);
+            g2.setFont(Tema.pequena());
+            g2.setColor(Tema.TEXTO_SECUNDARIO);
+            FontMetrics fp = g2.getFontMetrics();
+            g2.drawString(estado, (getWidth() - fp.stringWidth(estado)) / 2, cy + fm.getAscent() / 2 + 14);
+            g2.dispose();
+            getAccessibleContext().setAccessibleDescription(tempo + " " + estado);
+        }
+    }
+
+    /** Mostra a missão com a disciplina e o status. */
+    private static class RenderizadorMissao extends DefaultListCellRenderer {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public Component getListCellRendererComponent(JList<?> lista, Object valor, int indice,
+                                                      boolean selecionado, boolean foco) {
+            super.getListCellRendererComponent(lista, valor, indice, selecionado, foco);
+            if (valor instanceof Tarefa) {
+                Tarefa t = (Tarefa) valor;
+                String origem = t.getDisciplina() != null ? t.getDisciplina().getNome() : "Lazer";
+                setText(t.getTitulo() + "  ·  " + origem + (t.getStatus() == studyquest.model.Status.ATRASADA ? "  ·  atrasada" : ""));
+            } else if (valor == null) {
+                setText("Nenhuma missão em aberto");
+            }
+            setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+            return this;
+        }
+    }
+
+    private static class ModeloSessoes extends AbstractTableModel {
+        private static final long serialVersionUID = 1L;
+        private static final String[] COLUNAS = {"Início", "Missão", "Disciplina", "Duração"};
+        private List<SessaoFoco> sessoes = new ArrayList<>();
+
+        void definir(List<SessaoFoco> lista) {
+            sessoes = new ArrayList<>(lista);
+            fireTableDataChanged();
+        }
+
+        @Override
+        public int getRowCount() {
+            return sessoes.size();
+        }
+
+        @Override
+        public int getColumnCount() {
+            return COLUNAS.length;
+        }
+
+        @Override
+        public String getColumnName(int coluna) {
+            return COLUNAS[coluna];
+        }
+
+        @Override
+        public Object getValueAt(int linha, int coluna) {
+            SessaoFoco s = sessoes.get(linha);
+            switch (coluna) {
+                case 0:
+                    return s.getDataHoraInicio().format(Mensagens.DATA_HORA);
+                case 1:
+                    return s.getTarefa().getTitulo();
+                case 2:
+                    return s.getTarefa().getDisciplina() == null ? null : s.getTarefa().getDisciplina().getNome();
+                default:
+                    return Mensagens.minutos(s.getDuracaoMinutos());
+            }
+        }
+    }
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" width="600" height="128">
+  <title>StudyQuest - logotipo</title>
+  <rect width="64" height="64" rx="15" fill="#0F5F5C"/>
+  <path d="M 40.59 35.84 A 15 15 0 1 0 27.00 44.50" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M 33 49.5 H 40 V 42.5 H 46" fill="none" stroke="#D3951B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 51.5 37.5 L 56.5 42.5 L 51.5 47.5 L 46.5 42.5 Z" fill="#D3951B"/>
+  <text x="80" y="43" font-family="Segoe UI, Arial, sans-serif" font-size="32" font-weight="700">
+    <tspan fill="#1D2228">Study</tspan><tspan fill="#0F5F5C">Quest</tspan>
+  </text>
+</svg>

@@ -2,10 +2,10 @@
 
 Equipe Void Labs — POO, UTFPR Santa Helena (2º semestre/2026). Prof. Giuvane Conti.
 
-> Documento em construção. Esta versão cobre a **camada de persistência** (MySQL/JDBC/DAO).
-> Interface gráfica, roteiros e documento de análise serão adicionados nas próximas etapas.
+> Documento em construção. Esta versão cobre a **persistência** (MySQL/JDBC/DAO) e a **interface gráfica** (Swing).
+> Roteiros e documento de análise serão adicionados nas próximas etapas.
 
-## Arquitetura (até aqui)
+## Arquitetura
 
 | Pacote | Responsabilidade |
 |---|---|
@@ -14,6 +14,8 @@ Equipe Void Labs — POO, UTFPR Santa Helena (2º semestre/2026). Prof. Giuvane 
 | `studyquest.controller.repositorio` | Contratos (interfaces) de persistência e de transação. |
 | `studyquest.dao` | Implementações JDBC dos contratos (`UsuarioDAO`, `DisciplinaDAO`, `TarefaDAO`, `SessaoFocoDAO`, `TransacaoJDBC`). |
 | `studyquest.util` | `Conexao` (Singleton) e exceções de infraestrutura. |
+| `studyquest.view` | Interface gráfica em **Swing** (telas, diálogos, tema e marca). Usa só os controllers. |
+| `studyquest.view.componentes` | Componentes visuais reutilizáveis (botão, campos, avisos, tabelas, estados vazios). |
 
 Os DAOs só convertem objetos ↔ linhas; nenhuma regra de XP/Energia/status fica no SQL.
 
@@ -80,10 +82,62 @@ A configuração do IntelliJ (`.idea/`, `*.iml`) não é versionada; cada integr
 4. Abrir um arquivo de teste, posicionar o cursor em `@Test` → *Alt+Enter* → **Add 'JUnit4' to classpath**.
 5. *Project Structure > Project*: escolher um SDK (8+).
 
-## 4. Executar os testes
+## 4. Executar a interface gráfica
+
+- Classe principal: **`studyquest.view.Aplicacao`** (*clique direito → Run 'Aplicacao.main()'*).
+  A configuração do NetBeans (`nbproject`) também aponta para ela. `studyquest.application.Main` continua
+  disponível como demonstração em console.
+- O banco precisa estar criado (passo 1) e a conexão configurada (passo 2). Se o banco estiver inacessível, a tela de
+  entrada mostra a mensagem de erro e o botão *Tentar novamente*.
+- Resolução mínima da janela principal: 1100 × 680 (testada em 1100 × 680, 1366 × 768 e 1920 × 1080).
+
+### Dados demonstrativos (opcional)
+
+`sql/02_dados_demo.sql` cria um perfil chamado **"Demonstração (dados de exemplo)"** com três disciplinas e cinco
+missões em aberto (prazos relativos ao dia da execução; uma já vencida, para mostrar o status *Atrasada*). Ele é
+separado da criação do banco, não altera nem apaga nada e pode ser executado de novo sem duplicar registros.
+O perfil começa com 0 XP: nenhuma conclusão ou sessão de foco é inventada.
+
+```powershell
+mysql -u root -p -e "source sql/02_dados_demo.sql"
+```
+
+Para remover a demonstração, exclua as missões, as disciplinas e o perfil pela própria interface.
+
+### Telas e fluxos
+
+| Tela | O que faz |
+|---|---|
+| **Entrada** | Lista os perfis do banco (nome, nível, XP, Energia); *Entrar* (ou duplo clique/Enter); *Criar perfil* com validação do nome. Não há senha porque o domínio não tem autenticação. |
+| **Painel** | Nível, XP no nível e quanto falta, Energia (cor conforme a faixa), minutos de foco nos últimos 7 dias, contagem de pendentes/atrasadas/concluídas, próximas entregas com prazo relativo e sessões recentes. Ao abrir, recalcula *Pendente/Atrasada* pelo prazo e grava só o que mudou. |
+| **Missões** | Tabela com título, disciplina, categoria, dificuldade, prazo, status e evidência. Filtros por disciplina e status (consultam o banco). *Nova*, *Editar* (Enter/duplo clique), *Evidência* (arquivo ou link; abrir, trocar, remover), *Concluir* (confirmação com a recompensa estimada; XP/Energia gravados em transação) e *Excluir* (Delete; confirmação). Missões concluídas não podem ser editadas nem concluídas de novo. |
+| **Disciplinas** | Cadastro, edição e exclusão; mostra quantas missões abertas/concluídas cada uma tem. Disciplina com missões não pode ser excluída. |
+| **Modo Foco** | Escolha de missão em aberto e duração (1–240 min, atalhos 25/50). Iniciar, pausar/retomar, encerrar. Ao chegar a zero, a sessão é gravada e convertida em XP. Encerrar antes permite registrar os minutos completos ou descartar. Histórico filtrável (hoje, 7 dias, 30 dias). Sair ou trocar de estudante com sessão em andamento pede confirmação. |
+| **Perfil** | Editar nome; progresso detalhado; regras de XP/Energia (lidas das constantes do `MotorGamificacao`); excluir perfil (só sem disciplinas/missões). |
+
+Atalhos: **Ctrl+1 … Ctrl+5** trocam de tela; **Esc** fecha diálogos; **Enter** confirma formulários.
+Ações destrutivas usam botão vermelho e começam com o foco em *Cancelar*.
+Todo acesso ao banco roda fora da thread da interface (uma única thread de trabalho, pois a conexão é compartilhada);
+durante a carga aparece "Carregando…".
+
+### Identidade visual
+
+Logotipo e ícone próprios (anel de foco + degraus de progresso + marcador de conquista), desenhados para o projeto.
+Os arquivos ficam em `src/studyquest/view/recursos/marca/`:
+
+- `studyquest-simbolo.svg` e `studyquest-logotipo.svg` (vetoriais, para documentos e slides);
+- `studyquest-icone-{16,24,32,48,64,128,256,512}.png` (ícone da janela e da barra de tarefas).
+
+Como estão dentro de `src`, o IntelliJ e o NetBeans os copiam para a saída da compilação; a janela os carrega do
+classpath (`Marca.iconesJanela()`). O desenho é o mesmo de `Marca.java`; `tools/GerarIconesMarca.java` regera os PNG.
+Cores e fontes estão centralizadas em `studyquest.view.Tema`.
+
+## 5. Executar os testes
 
 - **Unitários** (sem banco): clique direito em `test` → *Run 'All Tests'*.
-  O teste de integração `PersistenciaIntegracaoTest` é **ignorado** automaticamente se nenhum banco de teste for indicado.
+  Os testes de integração (`PersistenciaIntegracaoTest`, `OperacoesInterfaceIntegracaoTest`) são **ignorados**
+  automaticamente se nenhum banco de teste for indicado. `CronometroPomodoroTest` testa a contagem do Modo Foco
+  com um relógio simulado.
 - **Integração com MySQL**: use um banco **de teste** (nunca o do dia a dia). Ex.: crie-o com o script e defina na
   configuração de execução do teste (*Run > Edit Configurations > Environment variables*):
   `STUDYQUEST_TEST_DB_URL=jdbc:mysql://localhost:3306/studyquest?serverTimezone=America/Sao_Paulo`,
