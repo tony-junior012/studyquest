@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import studyquest.controller.repositorio.DisciplinaRepositorio;
 import studyquest.controller.repositorio.TarefaRepositorio;
+import studyquest.model.Categoria;
 import studyquest.model.Disciplina;
 import studyquest.model.Tarefa;
 
@@ -43,6 +44,7 @@ public class TarefaController extends BaseController{
 
     /**
      * Cria uma nova tarefa recebendo dados em texto da interface.
+     * @param usuarioId ID do usuário dono da tarefa.
      * @param titulo Título da tarefa.
      * @param descricao Descrição da tarefa.
      * @param disciplinaId ID da disciplina vinculada.
@@ -51,16 +53,17 @@ public class TarefaController extends BaseController{
      * @param categoria Categoria da tarefa.
      * @return O ID da tarefa criada.
      */
-    public int criarTarefa(String titulo, String descricao, Integer disciplinaId, String dataLimiteTexto, String dificuldadeTexto, String categoria) {
+    public int criarTarefa(int usuarioId, String titulo, String descricao, Integer disciplinaId, String dataLimiteTexto, String dificuldadeTexto, String categoria) {
         return executar(() -> {
             LocalDateTime dataLimite = converterDataHora(dataLimiteTexto, "Data limite");
             int dificuldade = converterInteiro(dificuldadeTexto, "Dificuldade");
-            return criarTarefa(titulo, descricao, disciplinaId, dataLimite, dificuldade, categoria);
+            return criarTarefa(usuarioId, titulo, descricao, disciplinaId, dataLimite, dificuldade, categoria);
         });
     }
 
     /**
      * Cria uma nova tarefa com dados já convertidos.
+     * @param usuarioId ID do usuário dono da tarefa.
      * @param titulo Título da tarefa.
      * @param descricao Descrição da tarefa.
      * @param disciplinaId ID da disciplina vinculada.
@@ -69,11 +72,11 @@ public class TarefaController extends BaseController{
      * @param categoria Categoria da tarefa.
      * @return O ID da tarefa criada.
      */
-    public int criarTarefa(String titulo, String descricao, Integer disciplinaId, LocalDateTime dataLimite, int dificuldade, String categoria) {
+    public int criarTarefa(int usuarioId, String titulo, String descricao, Integer disciplinaId, LocalDateTime dataLimite, int dificuldade, String categoria) {
         return executar(() -> {
             Disciplina disciplina = resolverDisciplina(disciplinaId);
             Tarefa tarefa = new Tarefa(titulo, descricao, disciplina, dataLimite, dificuldade, categoria);
-            return tarefaRepositorio.inserir(tarefa);
+            return tarefaRepositorio.inserir(usuarioId, tarefa);
         });
     }
 
@@ -94,8 +97,15 @@ public class TarefaController extends BaseController{
 
             tarefa.setTitulo(titulo);
             tarefa.setDescricao(descricao);
-            tarefa.setDisciplina(disciplina);
-            tarefa.setCategoria(categoria);
+            // A ordem importa: Estudo exige disciplina. Ao mudar para Lazer, troca-se a
+            // categoria antes de remover a disciplina; nos demais casos, o inverso.
+            if (Categoria.deTexto(categoria) == Categoria.LAZER) {
+                tarefa.setCategoria(categoria);
+                tarefa.setDisciplina(disciplina);
+            } else {
+                tarefa.setDisciplina(disciplina);
+                tarefa.setCategoria(categoria);
+            }
             tarefa.setDataLimite(dataLimite);
             tarefa.setDificuldade(dificuldade);
 
@@ -171,6 +181,15 @@ public class TarefaController extends BaseController{
      */
     public List<Tarefa> listarPorStatus(String status) {
         return executar(() -> tarefaRepositorio.listarPorStatus(status));
+    }
+
+    /**
+     * Lista as tarefas de um usuário, ordenadas pelo prazo.
+     * @param usuarioId ID do usuário.
+     * @return Lista de tarefas do usuário.
+     */
+    public List<Tarefa> listarPorUsuario(int usuarioId) {
+        return executar(() -> tarefaRepositorio.listarPorUsuario(usuarioId));
     }
 
     /**

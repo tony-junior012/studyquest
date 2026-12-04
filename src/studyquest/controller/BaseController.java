@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.function.Supplier;
+import studyquest.util.StudyQuestException;
  
 /** 
  * Superclasse abstrata que centraliza o tratamento de exceções e a conversão de dados para todos os controllers.
@@ -32,6 +33,9 @@ public abstract class BaseController {
             return acao.get();
         } catch (RegraNegocioException e) {
             // Repassa exceções de negócio já tratadas sem modificações.
+            throw e;
+        } catch (StudyQuestException e) {
+            // Falhas de banco/infraestrutura já trazem mensagem compreensível: repassa sem alterar.
             throw e;
         } catch (IllegalArgumentException | IllegalStateException e) {
             // Converte erros de validação do modelo em exceções da camada de controle.

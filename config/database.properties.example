@@ -1,0 +1,7 @@
+# Modelo de configuração local do banco do StudyQuest.
+# 1. Copie este arquivo para config/database.properties (esse arquivo é ignorado pelo Git).
+# 2. Preencha a senha do SEU MySQL local. Nunca faça commit do arquivo preenchido.
+# Alternativa: variáveis de ambiente STUDYQUEST_DB_URL, STUDYQUEST_DB_USER e STUDYQUEST_DB_PASSWORD.
+db.url=jdbc:mysql://localhost:3306/studyquest?serverTimezone=America/Sao_Paulo
+db.user=root
+db.password=

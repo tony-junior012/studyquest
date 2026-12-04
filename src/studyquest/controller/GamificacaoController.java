@@ -10,6 +10,7 @@ package studyquest.controller;
  * @author Nicolli 
  */
 
+import studyquest.controller.repositorio.GerenciadorTransacao;
 import studyquest.controller.repositorio.TarefaRepositorio;
 import studyquest.controller.repositorio.UsuarioRepositorio;
 import studyquest.model.MotorGamificacao;
@@ -23,14 +24,17 @@ import studyquest.model.Usuario;
 public class GamificacaoController extends BaseController{
     private final UsuarioRepositorio usuarioRepositorio;
     private final TarefaRepositorio tarefaRepositorio;
+    private final GerenciadorTransacao transacao;
 
     /**
      * Construtor que injeta as dependências de repositório.
      * @param usuarioRepositorio Repositório de usuários.
      * @param tarefaRepositorio Repositório de tarefas.
-     * @throws IllegalArgumentException se algum repositório não for encontrado.
+     * @param transacao Gerenciador que garante gravação conjunta de usuário e tarefa.
+     * @throws IllegalArgumentException se alguma dependência não for informada.
      */
-    public GamificacaoController(UsuarioRepositorio usuarioRepositorio, TarefaRepositorio tarefaRepositorio) {
+    public GamificacaoController(UsuarioRepositorio usuarioRepositorio, TarefaRepositorio tarefaRepositorio,
+                                 GerenciadorTransacao transacao) {
         if (usuarioRepositorio == null) {
             throw new IllegalArgumentException("Repositório de usuários é obrigatório.");
         }
@@ -39,6 +43,10 @@ public class GamificacaoController extends BaseController{
         }
         this.usuarioRepositorio = usuarioRepositorio;
         this.tarefaRepositorio = tarefaRepositorio;
+        if (transacao == null) {
+            throw new IllegalArgumentException("Gerenciador de transação é obrigatório.");
+        }
+        this.transacao = transacao;
     }
 
     /**
@@ -48,7 +56,8 @@ public class GamificacaoController extends BaseController{
      * @return DTO com o resumo da recompensa aplicada.
      */
     public ResultadoRecompensa aplicarRecompensaTarefa(int usuarioId, int tarefaId) {
-        return executar(() -> {
+        // Usuário e tarefa são gravados juntos: se uma gravação falhar, nenhuma vale.
+        return executar(() -> transacao.executar(() -> {
             Usuario usuario = usuarioRepositorio.buscarPorId(usuarioId);
             if (usuario == null) {
                 throw new RecursoNaoEncontradoException("Usuário não encontrado (ID: " + usuarioId + ").");
@@ -69,7 +78,7 @@ public class GamificacaoController extends BaseController{
             int variacaoEnergia = usuario.getEnergia() - energiaAntes;
             return new ResultadoRecompensa(
                     xpPrevisto, variacaoEnergia, usuario.getEnergia(), usuario.getNivel(), subiuNivel);
-        });
+        }));
     }
 
     /**

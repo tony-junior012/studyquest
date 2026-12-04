@@ -12,6 +12,7 @@ package studyquest.controller;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import studyquest.controller.repositorio.GerenciadorTransacao;
 import studyquest.controller.repositorio.SessaoFocoRepositorio;
 import studyquest.controller.repositorio.TarefaRepositorio;
 import studyquest.model.SessaoFoco;
@@ -24,15 +25,18 @@ public class SessaoFocoController extends BaseController{
     private final SessaoFocoRepositorio sessaoFocoRepositorio;
     private final TarefaRepositorio tarefaRepositorio;
     private final GamificacaoController gamificacaoController;
+    private final GerenciadorTransacao transacao;
     
     /**
      * Construtor que injeta as dependências de repositório e o controlador de gamificação.
      * @param sessaoFocoRepositorio Repositório de sessões de foco.
      * @param tarefaRepositorio Repositório de tarefas.
      * @param gamificacaoController Controlador para aplicar recompensas.
+     * @param transacao Gerenciador que grava a sessão e o XP do usuário juntos.
      * @throws IllegalArgumentException se alguma dependência for nula.
      */
-    public SessaoFocoController(SessaoFocoRepositorio sessaoFocoRepositorio, TarefaRepositorio tarefaRepositorio, GamificacaoController gamificacaoController) {
+    public SessaoFocoController(SessaoFocoRepositorio sessaoFocoRepositorio, TarefaRepositorio tarefaRepositorio,
+                                GamificacaoController gamificacaoController, GerenciadorTransacao transacao) {
         if (sessaoFocoRepositorio == null) {
             throw new IllegalArgumentException("Repositório de sessões de foco é obrigatório.");
         }
@@ -45,6 +49,10 @@ public class SessaoFocoController extends BaseController{
         this.sessaoFocoRepositorio = sessaoFocoRepositorio;
         this.tarefaRepositorio = tarefaRepositorio;
         this.gamificacaoController = gamificacaoController;
+        if (transacao == null) {
+            throw new IllegalArgumentException("Gerenciador de transação é obrigatório.");
+        }
+        this.transacao = transacao;
     }
 
     /**
@@ -67,7 +75,8 @@ public class SessaoFocoController extends BaseController{
      * @return Resultado da recompensa aplicada.
      */
     public ResultadoRecompensa registrarSessaoEConverterXp(int usuarioId, int tarefaId, LocalDateTime dataHoraInicio, int duracaoMinutos) {
-        return executar(() -> {
+        // XP do usuário e registro da sessão são gravados juntos (commit único ou rollback).
+        return executar(() -> transacao.executar(() -> {
             Tarefa tarefa = tarefaRepositorio.buscarPorId(tarefaId);
             if (tarefa == null) {
                 throw new RecursoNaoEncontradoException("Tarefa não encontrada (ID: " + tarefaId + ").");
@@ -78,7 +87,7 @@ public class SessaoFocoController extends BaseController{
             sessaoFocoRepositorio.inserir(sessao);
 
             return recompensa;
-        });
+        }));
     }
 
     /**
