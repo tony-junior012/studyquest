@@ -33,7 +33,9 @@ public final class Mensagens {
      * (sem stack trace na tela).
      */
     public static String de(Throwable erro) {
-        if (erro instanceof RegraNegocioException || erro instanceof StudyQuestException) {
+        boolean inesperado = erro.getMessage() == null
+                || erro.getMessage().startsWith("Erro inesperado"); // embrulhado pelo BaseController
+        if ((erro instanceof RegraNegocioException || erro instanceof StudyQuestException) && !inesperado) {
             return erro.getMessage();
         }
         TratadorExcecoes.tratar(erro);

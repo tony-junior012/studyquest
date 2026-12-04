@@ -13,6 +13,7 @@ package studyquest.controller;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.function.Supplier;
 import studyquest.util.StudyQuestException;
  
@@ -21,7 +22,9 @@ import studyquest.util.StudyQuestException;
  */
 public abstract class BaseController {
     // Define o padrão de formatação de data e hora usado nas telas.
-    public static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    // STRICT: datas inexistentes (ex.: 31/02) são rejeitadas em vez de ajustadas para o último dia do mês.
+    public static final DateTimeFormatter FORMATO_DATA_HORA =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm").withResolverStyle(ResolverStyle.STRICT);
     
     /** 
      * Executa uma lógica de negócio protegida por um bloco try-catch.

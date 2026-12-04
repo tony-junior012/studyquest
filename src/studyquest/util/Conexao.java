@@ -57,6 +57,12 @@ public final class Conexao {
      */
     public synchronized Connection getConexao() {
         try {
+            if (conexao != null && !conexao.isClosed() && conexao.getAutoCommit() && !conexao.isValid(2)) {
+                // A conexão caiu (servidor reiniciado, rede, tempo ocioso): descarta e reabre.
+                // Dentro de uma transação (auto-commit desligado) não se troca a conexão:
+                // a falha chega à transação, que faz rollback.
+                fecharSilenciosamente();
+            }
             if (conexao == null || conexao.isClosed()) {
                 Properties arquivo = lerArquivoConfiguracao();
                 String url = configuracao("studyquest.db.url", "STUDYQUEST_DB_URL", "db.url", arquivo, URL_PADRAO);
@@ -100,6 +106,17 @@ public final class Conexao {
             } finally {
                 conexao = null;
             }
+        }
+    }
+
+    /** Fecha a conexão quebrada sem propagar erro (ela já não responde). */
+    private void fecharSilenciosamente() {
+        try {
+            conexao.close();
+        } catch (SQLException e) {
+            // Conexão já inutilizável; nada a fazer além de descartá-la.
+        } finally {
+            conexao = null;
         }
     }
 

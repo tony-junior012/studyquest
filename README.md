@@ -134,15 +134,19 @@ Cores e fontes estão centralizadas em `studyquest.view.Tema`.
 
 ## 5. Executar os testes
 
-- **Unitários** (sem banco): clique direito em `test` → *Run 'All Tests'*.
-  Os testes de integração (`PersistenciaIntegracaoTest`, `OperacoesInterfaceIntegracaoTest`) são **ignorados**
-  automaticamente se nenhum banco de teste for indicado. `CronometroPomodoroTest` testa a contagem do Modo Foco
-  com um relógio simulado.
+- **Unitários** (sem banco): clique direito em `test` → *Run 'All Tests'* (25 testes, incluindo os 6 originais de
+  `StudyQuestTest`). `CronometroPomodoroTest` testa a contagem do Modo Foco com um relógio simulado e
+  `MensagensTest`, as mensagens mostradas ao usuário.
+- Os testes de integração (`PersistenciaIntegracaoTest`, `OperacoesInterfaceIntegracaoTest`,
+  `CenariosProdutoIntegracaoTest`) são **ignorados** automaticamente se nenhum banco de teste for indicado.
+  `CenariosProdutoIntegracaoTest` percorre os cenários de uso do produto (CRUD com dependências, entradas
+  inválidas, XP/nível/Energia no prazo e com atraso, recompensa única, foco, filtros, reabertura e queda do banco).
+  O resultado da validação integrada está em `docs/VALIDACAO_INTEGRADA.md`.
 - **Integração com MySQL**: use um banco **de teste** (nunca o do dia a dia). Ex.: crie-o com o script e defina na
   configuração de execução do teste (*Run > Edit Configurations > Environment variables*):
   `STUDYQUEST_TEST_DB_URL=jdbc:mysql://localhost:3306/studyquest?serverTimezone=America/Sao_Paulo`,
   `STUDYQUEST_TEST_DB_USER=root`, `STUDYQUEST_TEST_DB_PASSWORD=<sua senha>`.
-  Cada teste cria um usuário próprio e apaga só o que criou.
+  Cada teste cria um usuário próprio e apaga só o que criou. Com banco: 55 testes.
 
 ## Esquema do banco
 
