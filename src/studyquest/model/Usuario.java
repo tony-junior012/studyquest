@@ -18,6 +18,7 @@ public class Usuario {
     // XP acumulado necessário para sair do nível 1; o limite cresce a cada nível.
     private static final int XP_BASE_NIVEL = 100;
       
+    private Integer id; // Nulo até o usuário ser gravado no banco.
     private String nome;
     private int nivel;
     private int xpTotal;
@@ -113,6 +114,19 @@ public class Usuario {
         return XP_BASE_NIVEL * nivelAtual *(nivelAtual + 1)/2;
     }
     
+    /**
+     * Define o identificador gerado pelo banco. Só pode ser atribuído uma vez.
+     *
+     * @param id identificador (maior que zero)
+     */
+    public void setId(int id) {
+        this.id = Validacao.exigirIdUnico(this.id, id);
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
     public String getNome() {
         return nome;
     }

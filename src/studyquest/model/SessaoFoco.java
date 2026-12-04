@@ -16,6 +16,7 @@ public class SessaoFoco {
     public static final int DURACAO_POMODORO_MINUTOS = 25;
     public static final int DURACAO_MAXIMA_MINUTOS = 240;
 
+    private Integer id; // Nulo até a sessão ser gravada no banco.
     private LocalDateTime dataHoraInicio;
     private int duracaoMinutos;
     private Tarefa tarefa;
@@ -44,6 +45,43 @@ public class SessaoFoco {
         this.dataHoraInicio = dataHoraInicio;
         this.tarefa = tarefa;
         setDuracaoMinutos(duracaoMinutos);
+    }
+
+    /**
+     * Reconstrói uma sessão já gravada, incluindo o marcador de recompensa,
+     * para que o XP não seja concedido de novo. Uso exclusivo da persistência.
+     *
+     * @param id                 identificador gravado (maior que zero)
+     * @param recompensaAplicada se o XP da sessão já foi concedido
+     * @return a sessão reconstruída
+     */
+    public static SessaoFoco restaurar(int id, LocalDateTime dataHoraInicio, int duracaoMinutos,
+                                       Tarefa tarefa, boolean recompensaAplicada) {
+        SessaoFoco sessao = new SessaoFoco(dataHoraInicio, duracaoMinutos, tarefa);
+        sessao.setId(id);
+        sessao.recompensaAplicada = recompensaAplicada;
+        return sessao;
+    }
+
+    /**
+     * Define o identificador gerado pelo banco. Só pode ser atribuído uma vez.
+     *
+     * @param id identificador (maior que zero)
+     */
+    public void setId(int id) {
+        this.id = Validacao.exigirIdUnico(this.id, id);
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
+    /**
+     * Informa se o XP desta sessão já foi concedido (somente leitura; quem
+     * marca é o MotorGamificacao). Usado pela persistência.
+     */
+    public boolean recompensaFoiAplicada() {
+        return recompensaAplicada;
     }
 
     /** Ajusta a duração (1 a DURACAO_MAXIMA_MINUTOS); rejeita valor fora da faixa e mantém o anterior. */

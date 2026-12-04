@@ -55,6 +55,22 @@ final class Validacao {
         return valor;
     }
 
+    /**
+     * Garante que o identificador gerado pelo banco seja positivo e que não
+     * substitua outro já atribuído (o id de um registro não muda).
+     *
+     * @param atual id atual do objeto (null se ainda não gravado)
+     * @param novo  id a atribuir
+     * @return o novo id validado
+     */
+    static Integer exigirIdUnico(Integer atual, int novo) {
+        exigirPositivo(novo, "Identificador");
+        if (atual != null && atual != novo) {
+            throw new IllegalStateException("O identificador já foi definido e não pode ser alterado.");
+        }
+        return novo;
+    }
+
     /** Garante que o objeto informado não seja nulo. */
     static void exigirNaoNulo(Object valor, String nomeCampo) {
         if (valor == null) {

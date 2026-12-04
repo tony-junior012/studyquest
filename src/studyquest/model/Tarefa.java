@@ -25,6 +25,7 @@ public class Tarefa {
     public static final int DIFICULDADE_MINIMA = 1;
     public static final int DIFICULDADE_MAXIMA = 5;
 
+    private Integer id;                  // Nulo até a tarefa ser gravada no banco.
     private String titulo;
     private String descricao;
     private Disciplina disciplina;       // Obrigatória em Estudo; opcional em Lazer.
@@ -70,6 +71,55 @@ public class Tarefa {
         if (dificuldade == null) {
             throw new IllegalArgumentException("Dificuldade é obrigatória.");
         }
+    }
+
+    /**
+     * Reconstrói uma tarefa já gravada, com o estado salvo no banco. Uso
+     * exclusivo da camada de persistência: as regras de coerência continuam
+     * valendo (concluída exige data de conclusão; recompensa só em concluída).
+     *
+     * @param id                 identificador gravado (maior que zero)
+     * @param dataConclusao      data de conclusão, ou null se não concluída
+     * @param status             status gravado
+     * @param evidencia          caminho/URL, ou null se não houver
+     * @param recompensaAplicada se XP/Energia já foram concedidos por esta tarefa
+     * @return a tarefa reconstruída
+     */
+    public static Tarefa restaurar(int id, String titulo, String descricao, Disciplina disciplina,
+                                   LocalDateTime dataLimite, LocalDateTime dataConclusao,
+                                   Dificuldade dificuldade, Categoria categoria, Status status,
+                                   String evidencia, boolean recompensaAplicada) {
+        Tarefa tarefa = new Tarefa(titulo, descricao, disciplina, dataLimite, dificuldade, categoria);
+        tarefa.setId(id);
+        tarefa.setEvidencia(evidencia);
+        Validacao.exigirNaoNulo(status, "Status");
+        if (status == Status.CONCLUIDA) {
+            tarefa.concluir(dataConclusao);
+        } else if (dataConclusao != null) {
+            throw new IllegalArgumentException("Tarefa não concluída não pode ter data de conclusão.");
+        } else {
+            tarefa.status = status;
+        }
+        if (recompensaAplicada) {
+            if (!tarefa.estaConcluida()) {
+                throw new IllegalStateException("Só tarefa concluída pode ter recompensa aplicada.");
+            }
+            tarefa.marcarRecompensaAplicada();
+        }
+        return tarefa;
+    }
+
+    /**
+     * Define o identificador gerado pelo banco. Só pode ser atribuído uma vez.
+     *
+     * @param id identificador (maior que zero)
+     */
+    public void setId(int id) {
+        this.id = Validacao.exigirIdUnico(this.id, id);
+    }
+
+    public Integer getId() {
+        return id;
     }
 
     /** Altera o título; rejeita valor vazio e mantém o anterior. */
@@ -121,15 +171,13 @@ public class Tarefa {
     }
 
     /**
-     * Registra a evidência. Aceita String (convertida) ou Evidencia.
+     * Registra ou remove a evidência (caminho de arquivo ou URL).
+     * Passar null limpa a evidência atual; texto em branco continua sendo rejeitado.
+     *
+     * @param caminhoOuUrl caminho/URL da evidência, ou null para remover
      */
     public void setEvidencia(String caminhoOuUrl) {
-        this.evidencia = new Evidencia(caminhoOuUrl);
-    }
-
-    public void setEvidencia(Evidencia evidencia) {
-        Validacao.exigirNaoNulo(evidencia, "Evidência");
-        this.evidencia = evidencia;
+        this.evidencia = (caminhoOuUrl == null) ? null : new Evidencia(caminhoOuUrl);
     }
 
     /**
@@ -166,6 +214,14 @@ public class Tarefa {
 
     public boolean temEvidencia() {
         return evidencia != null;
+    }
+
+    /**
+     * Informa se XP/Energia desta tarefa já foram concedidos (somente leitura;
+     * quem marca é o MotorGamificacao). Usado pela persistência.
+     */
+    public boolean recompensaFoiAplicada() {
+        return recompensaAplicada;
     }
 
     // Uso restrito ao pacote.

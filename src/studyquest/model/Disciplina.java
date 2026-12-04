@@ -14,6 +14,7 @@ public class Disciplina {
 
     public static final int PERIODO_MAXIMO = 12;
 
+    private Integer id; // Nulo até a disciplina ser gravada no banco.
     private String nome;
     private String professor;
     private int cargaHoraria;
@@ -68,5 +69,45 @@ public class Disciplina {
 
     public int getPeriodo() {
         return periodo;
+    }
+
+    /**
+     * Define o identificador gerado pelo banco. Só pode ser atribuído uma vez.
+     *
+     * @param id identificador (maior que zero)
+     */
+    public void setId(int id) {
+        this.id = Validacao.exigirIdUnico(this.id, id);
+    }
+
+    public Integer getId() {
+        return id;
+    }
+
+    /**
+     * Duas disciplinas gravadas são a mesma se tiverem o mesmo id, mesmo que
+     * tenham sido carregadas do banco em objetos diferentes (necessário para
+     * agrupar sessões e tarefas por disciplina). Sem id, vale a identidade.
+     */
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof Disciplina)) {
+            return false;
+        }
+        Disciplina outra = (Disciplina) obj;
+        return id != null && id.equals(outra.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return (id != null) ? id.hashCode() : System.identityHashCode(this);
+    }
+
+    @Override
+    public String toString() {
+        return nome;
     }
 }
