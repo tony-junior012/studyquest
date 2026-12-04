@@ -15,7 +15,8 @@ public class PersistenciaException extends StudyQuestException {
     private static final int ERRO_REGISTRO_REFERENCIADO = 1451;
     private static final int ERRO_REFERENCIA_INEXISTENTE = 1452;
     private static final int ERRO_TEXTO_LONGO = 1406;
-    private static final int ERRO_RESTRICAO_CHECK = 3819;
+    private static final int ERRO_RESTRICAO_CHECK = 3819;          // MySQL
+    private static final int ERRO_RESTRICAO_CHECK_MARIADB = 4025;  // MariaDB (ex.: XAMPP)
     private static final String SQLSTATE_CONEXAO = "08";
 
     public PersistenciaException(String mensagem) {
@@ -46,7 +47,8 @@ public class PersistenciaException extends StudyQuestException {
             mensagem = "Não foi possível " + acao + ": um registro relacionado não existe mais.";
         } else if (erro.getErrorCode() == ERRO_TEXTO_LONGO) {
             mensagem = "Não foi possível " + acao + ": um dos textos é maior que o permitido.";
-        } else if (erro.getErrorCode() == ERRO_RESTRICAO_CHECK) {
+        } else if (erro.getErrorCode() == ERRO_RESTRICAO_CHECK
+                || erro.getErrorCode() == ERRO_RESTRICAO_CHECK_MARIADB) {
             mensagem = "Não foi possível " + acao + ": os dados violam uma regra do banco.";
         } else if (estado != null && estado.startsWith(SQLSTATE_CONEXAO)) {
             mensagem = "Não foi possível " + acao + ": a comunicação com o banco de dados falhou.";

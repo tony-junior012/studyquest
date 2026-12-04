@@ -1,12 +1,13 @@
 -- =====================================================================
--- StudyQuest - criação do banco e das tabelas (MySQL 8.0.16 ou superior)
+-- StudyQuest - criação do banco e das tabelas
+-- Compatível com MySQL 8.0.16+ e MariaDB 10.2+ (ex.: XAMPP)
 -- Script reproduzível e não destrutivo: não usa DROP nem apaga dados.
 -- Pode ser executado de novo com segurança (IF NOT EXISTS).
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS studyquest
     CHARACTER SET utf8mb4
-    COLLATE utf8mb4_0900_ai_ci;
+    COLLATE utf8mb4_unicode_ci;
 
 USE studyquest;
 

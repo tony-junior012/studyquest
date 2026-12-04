@@ -20,20 +20,46 @@ Os DAOs só convertem objetos ↔ linhas; nenhuma regra de XP/Energia/status fic
 ## Requisitos
 
 - JDK 8 ou superior (testado com JDK 8).
-- MySQL 8.0.16 ou superior (testado com MySQL 9.6). Os `CHECK` exigem 8.0.16+.
+- MySQL 8.0.16 ou superior **ou** MariaDB 10.2 ou superior (XAMPP). Testado com MySQL 9.6 e MariaDB 10.4.32.
+  Versões mais antigas aceitam o script, mas não aplicam os `CHECK`.
 - Driver JDBC já incluído: `lib/mysql-connector-j-26.10.0.jar`.
 - JUnit 4.12 + hamcrest-core 1.3 (apenas para os testes).
 
 ## 1. Criar o banco
 
-O script não apaga nada (sem `DROP`) e pode ser executado mais de uma vez:
+### Antes: saber qual servidor está na porta 3306
+
+Só um servidor pode usar a porta 3306. Se o XAMPP estiver instalado, o MySQL dele (na verdade **MariaDB**) costuma
+ocupar a porta, e o serviço `MySQL80` fica parado. Cada servidor tem **seu próprio usuário root e senha**:
+no XAMPP o root vem, por padrão, **sem senha**. Para conferir qual está ativo:
 
 ```powershell
-mysql -u root -p < sql/01_create_tables.sql
+mysql -u root -p -e "SELECT VERSION();"
 ```
 
-Ou, no MySQL Workbench: *File > Open SQL Script* → `sql/01_create_tables.sql` → executar (raio).
+Uma versão com `MariaDB` indica o XAMPP. Se o acesso for negado, a senha digitada é de outro servidor.
+
+### Executar o script
+
+O script não apaga nada (sem `DROP`) e pode ser executado mais de uma vez. Rode a partir da pasta do projeto.
+No PowerShell, o operador `<` não existe; use o comando `source` do próprio cliente:
+
+```powershell
+mysql -u root -p -e "source sql/01_create_tables.sql"
+```
+
+No XAMPP sem senha, tire o `-p`. No Prompt de Comando (cmd), `mysql -u root -p < sql\01_create_tables.sql` também funciona.
+
+Pelo MySQL Workbench ou pelo phpMyAdmin (XAMPP): abra/importe `sql/01_create_tables.sql` e execute.
 O script cria o banco `studyquest` (`CREATE DATABASE IF NOT EXISTS`) e as tabelas.
+
+Para conferir:
+
+```powershell
+mysql -u root -p -e "SHOW TABLES FROM studyquest;"
+```
+
+Deve listar `disciplina`, `sessao_foco`, `tarefa` e `usuario`.
 
 ## 2. Configurar a conexão local (sem expor a senha)
 
