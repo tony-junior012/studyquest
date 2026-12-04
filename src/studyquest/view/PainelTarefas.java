@@ -25,6 +25,7 @@ import studyquest.view.componentes.Botao;
 import studyquest.view.componentes.Dialogo;
 import studyquest.view.componentes.EstadoLista;
 import studyquest.view.componentes.Formulario;
+import studyquest.view.componentes.LinhaAdaptavel;
 import studyquest.view.componentes.Tabelas;
 
 /**
@@ -77,7 +78,8 @@ public class PainelTarefas {
         filtroDisciplina.addActionListener(e -> aoMudarFiltro());
         filtroStatus.addActionListener(e -> aoMudarFiltro());
 
-        JPanel barra = new JPanel(new BorderLayout(12, 0));
+        // Filtros à esquerda e ações à direita; em janelas estreitas as ações descem uma linha.
+        JPanel barra = new JPanel(new LinhaAdaptavel(16, 10));
         barra.setOpaque(false);
         JPanel filtros = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filtros.setOpaque(false);
@@ -95,16 +97,23 @@ public class PainelTarefas {
         acoes.add(evidencia);
         acoes.add(concluir);
         acoes.add(excluir);
-        barra.add(filtros, BorderLayout.CENTER);
-        barra.add(acoes, BorderLayout.EAST);
+        barra.add(filtros);
+        barra.add(acoes);
+        filtroDisciplina.setPreferredSize(new java.awt.Dimension(210, filtroDisciplina.getPreferredSize().height));
+        filtroStatus.setPreferredSize(new java.awt.Dimension(150, filtroStatus.getPreferredSize().height));
+        filtroDisciplina.setToolTipText("Mostrar só as missões de uma disciplina");
+        filtroStatus.setToolTipText("Mostrar só as missões com este status");
 
         JComponent rolagem = Tabelas.estilizar(tabela);
-        tabela.getColumnModel().getColumn(3).setCellRenderer(Tabelas.pontosDificuldade());
-        tabela.getColumnModel().getColumn(5).setCellRenderer(Tabelas.seloStatus());
+        tabela.getColumnModel().getColumn(2).setCellRenderer(Tabelas.pontosDificuldade());
+        tabela.getColumnModel().getColumn(4).setCellRenderer(Tabelas.seloStatus());
         TableColumnModel colunas = tabela.getColumnModel();
-        int[] larguras = {280, 170, 80, 110, 140, 110, 90};
+        int[] larguras = {300, 200, 110, 150, 110, 90};
+        // Mínimos para que prazo, status e dificuldade nunca apareçam cortados; título e disciplina cedem espaço.
+        int[] minimos = {150, 110, 96, 146, 100, 82};
         for (int i = 0; i < larguras.length; i++) {
             colunas.getColumn(i).setPreferredWidth(larguras[i]);
+            colunas.getColumn(i).setMinWidth(minimos[i]);
         }
         tabela.getAccessibleContext().setAccessibleName("Lista de missões");
         tabela.getSelectionModel().addListSelectionListener(e -> atualizarBotoes());
@@ -373,7 +382,7 @@ public class PainelTarefas {
     /** Modelo da tabela de missões (somente leitura). */
     private static class ModeloTarefas extends AbstractTableModel {
         private static final long serialVersionUID = 1L;
-        private static final String[] COLUNAS = {"Missão", "Disciplina", "Categoria", "Dificuldade", "Prazo", "Status", "Evidência"};
+        private static final String[] COLUNAS = {"Missão", "Disciplina", "Dificuldade", "Prazo", "Status", "Evidência"};
         private List<Tarefa> tarefas = new ArrayList<>();
 
         void definir(List<Tarefa> lista) {
@@ -407,14 +416,14 @@ public class PainelTarefas {
                 case 0:
                     return t.getTitulo();
                 case 1:
-                    return t.getDisciplina() == null ? null : t.getDisciplina().getNome();
+                    // Lazer não tem disciplina: a coluna mostra a categoria no lugar.
+                    return t.getDisciplina() != null ? t.getDisciplina().getNome()
+                            : (t.getCategoria() == Categoria.LAZER ? "Lazer" : null);
                 case 2:
-                    return t.getCategoria().getValor();
-                case 3:
                     return t.getDificuldadeValor();
-                case 4:
+                case 3:
                     return t.getDataLimite().format(Mensagens.DATA_HORA);
-                case 5:
+                case 4:
                     return t.getStatus();
                 default:
                     return t.temEvidencia() ? "Anexada" : null;

@@ -20,9 +20,11 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import studyquest.model.Categoria;
 import studyquest.model.Disciplina;
+import studyquest.model.MotorGamificacao;
 import studyquest.model.Tarefa;
 import studyquest.view.componentes.BordaCampo;
 import studyquest.view.componentes.Botao;
+import studyquest.view.componentes.CampoDataHora;
 import studyquest.view.componentes.Dialogo;
 import studyquest.view.componentes.Formulario;
 
@@ -48,7 +50,7 @@ public class DialogoTarefa {
     private final JRadioButton lazer = new JRadioButton("Lazer");
     private final JComboBox<Object> disciplina = new JComboBox<>();
     private final JComboBox<String> dificuldade = new JComboBox<>(NOMES_DIFICULDADE);
-    private final JTextField prazo = Formulario.campoTexto(16);
+    private final CampoDataHora prazo = new CampoDataHora("Prazo");
     private final JLabel erroTitulo;
     private final JLabel erroDisciplina;
     private final JLabel erroPrazo;
@@ -70,14 +72,28 @@ public class DialogoTarefa {
         ButtonGroup grupo = new ButtonGroup();
         grupo.add(estudo);
         grupo.add(lazer);
-        JPanel categorias = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        // Mesma altura da caixa de dificuldade ao lado, com as opções centralizadas na vertical.
+        JPanel categorias = new JPanel(new java.awt.GridBagLayout()) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public java.awt.Dimension getPreferredSize() {
+                java.awt.Dimension d = super.getPreferredSize();
+                return new java.awt.Dimension(d.width, Math.max(d.height, dificuldade.getPreferredSize().height));
+            }
+        };
         categorias.setOpaque(false);
+        java.awt.GridBagConstraints gc = new java.awt.GridBagConstraints();
+        gc.anchor = java.awt.GridBagConstraints.WEST;
+        gc.insets = new java.awt.Insets(0, 0, 0, 20);
         for (JRadioButton r : new JRadioButton[] {estudo, lazer}) {
             r.setOpaque(false);
             r.setFont(Tema.corpo());
-            categorias.add(r);
-            categorias.add(javax.swing.Box.createHorizontalStrut(16));
+            r.setIconTextGap(8);
+            categorias.add(r, gc);
         }
+        gc.weightx = 1;
+        categorias.add(javax.swing.Box.createHorizontalGlue(), gc);
 
         disciplina.addItem(SEM_DISCIPLINA);
         for (Disciplina d : disciplinas) {
@@ -88,12 +104,31 @@ public class DialogoTarefa {
 
         Formulario f = new Formulario();
         erroTitulo = f.adicionar("Título", true, titulo, null);
-        f.adicionar("Descrição", false, rolagemDescricao, null);
-        f.adicionar("Categoria", true, categorias,
-                "Estudo exige disciplina e gera XP. Lazer recupera Energia e não gera XP.");
+        f.adicionarSemErro("Descrição", false, rolagemDescricao, null);
+        // Categoria e dificuldade lado a lado: escolhas curtas que definem a recompensa.
+        Formulario esquerda = new Formulario();
+        esquerda.adicionarSemErro("Categoria", true, categorias, null);
+        Formulario direita = new Formulario();
+        direita.adicionarSemErro("Dificuldade", true, dificuldade, null);
+        JPanel par = new JPanel(new java.awt.GridLayout(1, 2, 16, 0));
+        par.setOpaque(false);
+        par.add(esquerda.getPainel());
+        par.add(direita.getPainel());
+        f.adicionarLinha(par, new java.awt.Insets(4, 0, 0, 0));
+        // Explica a recompensa da escolha atual (muda com categoria e dificuldade).
+        JLabel regra = Formulario.secundario(" ");
+        f.adicionarLinha(regra, new java.awt.Insets(0, 0, 6, 0));
         erroDisciplina = f.adicionar("Disciplina", false, disciplina, null);
-        f.adicionar("Dificuldade", true, dificuldade, "Define o XP: 20 XP por nível de dificuldade.");
-        erroPrazo = f.adicionar("Prazo", true, prazo, "Formato dd/mm/aaaa hh:mm, por exemplo 15/12/2026 23:59.");
+        erroPrazo = f.adicionar("Prazo", true, prazo,
+                "Escolha o dia no calendário (ou digite dd/mm/aaaa) e o horário limite.");
+        Runnable explicar = () -> regra.setText(estudo.isSelected()
+                ? "Estudo exige disciplina e vale "
+                        + (dificuldade.getSelectedIndex() + 1) * MotorGamificacao.XP_POR_PONTO_DIFICULDADE
+                        + " XP se concluída no prazo."
+                : "Lazer não gera XP e recupera " + MotorGamificacao.ENERGIA_LAZER + " de Energia.");
+        estudo.addActionListener(e -> explicar.run());
+        lazer.addActionListener(e -> explicar.run());
+        dificuldade.addActionListener(e -> explicar.run());
 
         if (existente == null) {
             boolean temDisciplinas = !disciplinas.isEmpty();
@@ -103,7 +138,7 @@ public class DialogoTarefa {
                 disciplina.setSelectedIndex(1);
             }
             dificuldade.setSelectedIndex(2);
-            prazo.setText(LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(23, 59)).format(Mensagens.DATA_HORA));
+            prazo.setDataHora(LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(23, 59)));
         } else {
             titulo.setText(existente.getTitulo());
             descricao.setText(existente.getDescricao());
@@ -113,8 +148,9 @@ public class DialogoTarefa {
                 disciplina.setSelectedItem(existente.getDisciplina());
             }
             dificuldade.setSelectedIndex(existente.getDificuldadeValor() - 1);
-            prazo.setText(existente.getDataLimite().format(Mensagens.DATA_HORA));
+            prazo.setDataHora(existente.getDataLimite());
         }
+        explicar.run();
 
         dialogo = new Dialogo(dono, existente == null ? "Nova missão" : "Editar missão",
                 existente == null ? "Preencha os dados da missão. Campos com * são obrigatórios." : null,
@@ -170,12 +206,14 @@ public class DialogoTarefa {
             Formulario.erro(disciplina, erroDisciplina, null);
         }
 
-        final LocalDateTime dataLimite = lerPrazo(prazo.getText());
+        final LocalDateTime dataLimite = prazo.getDataHora();
         if (dataLimite == null) {
-            Formulario.erro(prazo, erroPrazo, "Data inválida. Use dd/mm/aaaa hh:mm.");
+            Formulario.erro(prazo.getCampoData(), erroPrazo, prazo.getCampoData().temTextoInvalido()
+                    ? "Data inválida. Escolha no calendário ou use dd/mm/aaaa."
+                    : "Informe a data do prazo.");
             valido = false;
         } else {
-            Formulario.erro(prazo, erroPrazo, null);
+            Formulario.erro(prazo.getCampoData(), erroPrazo, null);
         }
         if (!valido) {
             return;

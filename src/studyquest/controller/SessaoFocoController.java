@@ -10,6 +10,7 @@ package studyquest.controller;
  * @author Nicolli
  */
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import studyquest.controller.repositorio.GerenciadorTransacao;
@@ -118,6 +119,25 @@ public class SessaoFocoController extends BaseController{
      */
     public List<SessaoFoco> listarPorUsuarioEPeriodo(int usuarioId, LocalDateTime inicio, LocalDateTime fim) {
         return executar(() -> sessaoFocoRepositorio.listarPorUsuarioEPeriodo(usuarioId, inicio, fim));
+    }
+
+    /**
+     * Lista as sessões de um usuário entre duas datas de calendário, incluindo
+     * os dois dias inteiros (de 00:00 da data inicial até o fim da data final).
+     * @param usuarioId ID do estudante.
+     * @param dataInicial Primeiro dia do período.
+     * @param dataFinal Último dia do período (não pode ser anterior ao primeiro).
+     * @return Sessões encontradas (mais recentes primeiro).
+     */
+    public List<SessaoFoco> listarPorUsuarioEDatas(int usuarioId, LocalDate dataInicial, LocalDate dataFinal) {
+        if (dataInicial == null || dataFinal == null) {
+            throw new RegraNegocioException("Informe a data inicial e a data final do período.");
+        }
+        if (dataFinal.isBefore(dataInicial)) {
+            throw new RegraNegocioException("A data final do período não pode ser anterior à data inicial.");
+        }
+        // Intervalo semiaberto [início, dia seguinte ao fim) sobre a coluna DATETIME.
+        return listarPorUsuarioEPeriodo(usuarioId, dataInicial.atStartOfDay(), dataFinal.plusDays(1).atStartOfDay());
     }
     
 }

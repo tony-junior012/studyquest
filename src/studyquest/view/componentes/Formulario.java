@@ -33,6 +33,24 @@ public class Formulario {
      * @param ajuda       texto de ajuda em cinza (pode ser null)
      */
     public JLabel adicionar(String rotulo, boolean obrigatorio, JComponent campo, String ajuda) {
+        adicionarCampo(rotulo, obrigatorio, campo, ajuda);
+        JLabel erro = new JLabel(" ");
+        erro.setFont(Tema.pequena());
+        erro.setForeground(Tema.PERIGO);
+        adicionarLinha(erro, new Insets(3, 0, 0, 0));
+        return erro;
+    }
+
+    /**
+     * Acrescenta um campo que não tem erro de validação próprio (ex.: escolhas
+     * fechadas), sem reservar a linha da mensagem de erro.
+     */
+    public void adicionarSemErro(String rotulo, boolean obrigatorio, JComponent campo, String ajuda) {
+        adicionarCampo(rotulo, obrigatorio, campo, ajuda);
+        adicionarLinha(javax.swing.Box.createVerticalStrut(6), new Insets(0, 0, 0, 0));
+    }
+
+    private void adicionarCampo(String rotulo, boolean obrigatorio, JComponent campo, String ajuda) {
         JLabel titulo = new JLabel(rotulo + (obrigatorio ? " *" : ""));
         titulo.setFont(Tema.rotulo());
         titulo.setForeground(Tema.TEXTO);
@@ -45,11 +63,6 @@ public class Formulario {
             textoAjuda.setForeground(Tema.TEXTO_SECUNDARIO);
             adicionarLinha(textoAjuda, new Insets(3, 0, 0, 0));
         }
-        JLabel erro = new JLabel(" ");
-        erro.setFont(Tema.pequena());
-        erro.setForeground(Tema.PERIGO);
-        adicionarLinha(erro, new Insets(3, 0, 0, 0));
-        return erro;
     }
 
     /** Acrescenta um componente livre ocupando a largura toda. */

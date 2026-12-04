@@ -25,6 +25,9 @@ public class EstadoLista {
     private final JLabel titulo = new JLabel("", SwingConstants.CENTER);
     private final JLabel descricao = new JLabel("", SwingConstants.CENTER);
     private final JPanel acao = new JPanel();
+    private final IndicadorCarregamento indicador = new IndicadorCarregamento();
+    /** Atraso antes de mostrar "Carregando…": consultas rápidas não piscam a tela. */
+    private final javax.swing.Timer atrasoCarregando;
 
     public EstadoLista(JComponent conteudo) {
         painel.setOpaque(false);
@@ -41,6 +44,9 @@ public class EstadoLista {
         for (JComponent c : new JComponent[] {titulo, descricao, acao}) {
             c.setAlignmentX(Component.CENTER_ALIGNMENT);
         }
+        indicador.setAlignmentX(Component.CENTER_ALIGNMENT);
+        coluna.add(indicador);
+        coluna.add(Box.createVerticalStrut(10));
         coluna.add(titulo);
         coluna.add(Box.createVerticalStrut(6));
         coluna.add(descricao);
@@ -52,6 +58,12 @@ public class EstadoLista {
         centro.setBorder(javax.swing.BorderFactory.createLineBorder(Tema.LINHA));
         centro.add(coluna);
         painel.add(centro, MENSAGEM);
+        atrasoCarregando = new javax.swing.Timer(250, e -> {
+            mostrarMensagem("Carregando…", "Buscando os dados no banco.", null, Tema.TEXTO_SECUNDARIO);
+            indicador.iniciar();
+        });
+        atrasoCarregando.setRepeats(false);
+        indicador.setVisible(false);
     }
 
     public JPanel getPainel() {
@@ -59,11 +71,23 @@ public class EstadoLista {
     }
 
     public void mostrarConteudo() {
+        pararCarregando();
         cartoes.show(painel, CONTEUDO);
     }
 
+    /**
+     * Indica uma consulta em andamento. O aviso só aparece se a consulta
+     * passar de 250 ms; até lá o conteúdo anterior continua na tela.
+     */
     public void mostrarCarregando() {
-        mostrarMensagem("Carregando…", "Buscando os dados no banco.", null, Tema.TEXTO_SECUNDARIO);
+        if (!atrasoCarregando.isRunning()) {
+            atrasoCarregando.start();
+        }
+    }
+
+    private void pararCarregando() {
+        atrasoCarregando.stop();
+        indicador.parar();
     }
 
     /** Estado vazio com orientação do que fazer a seguir. */
@@ -76,6 +100,9 @@ public class EstadoLista {
     }
 
     private void mostrarMensagem(String tituloTexto, String descricaoTexto, Botao botaoAcao, java.awt.Color corTitulo) {
+        if (!"Carregando…".equals(tituloTexto)) {
+            pararCarregando();
+        }
         titulo.setText(tituloTexto);
         titulo.setForeground(corTitulo);
         descricao.setText("<html><div style='text-align:center;width:360px'>"

@@ -34,7 +34,7 @@ import studyquest.view.componentes.PainelRolavel;
  */
 public class PainelInicio {
 
-    private static final int MAX_ENTREGAS = 6;
+    private static final int MAX_ENTREGAS = 5;
     private static final int MAX_SESSOES = 5;
 
     private final ContextoApp contexto;
@@ -78,7 +78,11 @@ public class PainelInicio {
         sub.setFont(Tema.corpo());
         textos.add(sub, BorderLayout.CENTER);
         cabecalho.add(textos, BorderLayout.CENTER);
-        cabecalho.add(nova, BorderLayout.EAST);
+        // O botão mantém a altura padrão (BorderLayout esticaria até a altura dos textos).
+        JPanel acoes = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+        acoes.setOpaque(false);
+        acoes.add(nova);
+        cabecalho.add(acoes, BorderLayout.EAST);
         painel.add(cabecalho, BorderLayout.NORTH);
 
         corpo.setLayout(new BoxLayout(corpo, BoxLayout.Y_AXIS));
@@ -202,7 +206,7 @@ public class PainelInicio {
             linha.setOpaque(false);
             linha.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(i == 0 ? 0 : 1, 0, 0, 0, Tema.LINHA),
-                    BorderFactory.createEmptyBorder(10, 0, 10, 0)));
+                    BorderFactory.createEmptyBorder(8, 0, 8, 0)));
             JLabel titulo = new JLabel(t.getTitulo());
             titulo.setFont(Tema.corpo().deriveFont(java.awt.Font.BOLD));
             titulo.setForeground(Tema.TEXTO);
@@ -237,7 +241,7 @@ public class PainelInicio {
             linha.setOpaque(false);
             linha.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(i == 0 ? 0 : 1, 0, 0, 0, Tema.LINHA),
-                    BorderFactory.createEmptyBorder(10, 0, 10, 0)));
+                    BorderFactory.createEmptyBorder(8, 0, 8, 0)));
             JLabel titulo = new JLabel(s.getTarefa().getTitulo());
             titulo.setFont(Tema.corpo());
             titulo.setForeground(Tema.TEXTO);

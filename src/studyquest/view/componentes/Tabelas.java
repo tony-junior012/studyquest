@@ -66,6 +66,10 @@ public final class Tabelas {
             setForeground(vazio ? Tema.TEXTO_SECUNDARIO : Tema.TEXTO);
             setBackground(selecionada ? Tema.SELECAO : Tema.SUPERFICIE);
             setText(valor == null ? "—" : valor.toString());
+            // Texto cortado por falta de largura: a dica mostra o valor completo.
+            int largura = t.getColumnModel().getColumn(coluna).getWidth() - 24;
+            boolean cortado = !vazio && getFontMetrics(getFont()).stringWidth(getText()) > largura;
+            setToolTipText(cortado ? getText() : null);
             return this;
         }
     }

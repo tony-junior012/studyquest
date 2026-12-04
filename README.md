@@ -134,9 +134,10 @@ Cores e fontes estão centralizadas em `studyquest.view.Tema`.
 
 ## 5. Executar os testes
 
-- **Unitários** (sem banco): clique direito em `test` → *Run 'All Tests'* (25 testes, incluindo os 6 originais de
-  `StudyQuestTest`). `CronometroPomodoroTest` testa a contagem do Modo Foco com um relógio simulado e
-  `MensagensTest`, as mensagens mostradas ao usuário.
+- **Unitários** (sem banco): clique direito em `test` → *Run 'All Tests'* (30 testes, incluindo os 6 originais de
+  `StudyQuestTest`). `CronometroPomodoroTest` testa a contagem do Modo Foco com um relógio simulado,
+  `MensagensTest` as mensagens mostradas ao usuário e `CamposDataTest` os seletores de data (datas inexistentes
+  recusadas, navegação do calendário).
 - Os testes de integração (`PersistenciaIntegracaoTest`, `OperacoesInterfaceIntegracaoTest`,
   `CenariosProdutoIntegracaoTest`) são **ignorados** automaticamente se nenhum banco de teste for indicado.
   `CenariosProdutoIntegracaoTest` percorre os cenários de uso do produto (CRUD com dependências, entradas
@@ -146,7 +147,10 @@ Cores e fontes estão centralizadas em `studyquest.view.Tema`.
   configuração de execução do teste (*Run > Edit Configurations > Environment variables*):
   `STUDYQUEST_TEST_DB_URL=jdbc:mysql://localhost:3306/studyquest?serverTimezone=America/Sao_Paulo`,
   `STUDYQUEST_TEST_DB_USER=root`, `STUDYQUEST_TEST_DB_PASSWORD=<sua senha>`.
-  Cada teste cria um usuário próprio e apaga só o que criou. Com banco: 55 testes.
+  Cada teste cria um usuário próprio e apaga só o que criou. Com banco: 62 testes.
+
+O refinamento visual (seletores de data, filtro por período, animações) está registrado em `docs/REFINAMENTO_UI.md`,
+com capturas em `docs/capturas/`.
 
 ## Esquema do banco
 
@@ -159,7 +163,10 @@ Cores e fontes estão centralizadas em `studyquest.view.Tema`.
 
 **Datas:** prazo, conclusão e início da sessão têm hora (ex.: entrega às 23:59), por isso usam `DATETIME` no banco e
 `LocalDateTime` em Java, gravados com `PreparedStatement.setObject` e lidos com `getObject(..., LocalDateTime.class)`,
-sem conversão para texto. Nenhuma data é guardada em `VARCHAR`.
+sem conversão para texto. Nenhuma data é guardada em `VARCHAR`. Na interface, o prazo é escolhido num calendário
+(dia) mais hora e minuto; o filtro do histórico de foco usa duas datas de calendário (`LocalDate`), que o controller
+converte no intervalo `[início 00:00, dia seguinte ao fim 00:00)` da coluna `DATETIME`. O formato `dd/MM/aaaa` é só
+apresentação.
 
 **Exclusões:** todas as chaves estrangeiras usam `ON DELETE RESTRICT`. Não é possível excluir disciplina com tarefas,
 tarefa com sessões de foco nem usuário com disciplinas/tarefas; o usuário recebe uma mensagem explicando o motivo.

@@ -24,6 +24,9 @@ public class BordaCampo extends AbstractBorder {
     /** Propriedade de cliente que marca o campo com erro. */
     public static final String ERRO = "studyquest.erro";
 
+    /** Propriedade de cliente que marca o ponteiro sobre o campo (realce leve da borda). */
+    public static final String SOBRE = "studyquest.sobre";
+
     /** Aplica a borda e o repintar ao ganhar/perder foco. */
     public static void aplicar(final JComponent campo) {
         campo.setBorder(new BordaCampo());
@@ -53,8 +56,11 @@ public class BordaCampo extends AbstractBorder {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         boolean erro = (c instanceof JComponent) && ((JComponent) c).getClientProperty(ERRO) != null;
-        boolean foco = c.isFocusOwner();
-        Color cor = erro ? Tema.PERIGO : (foco ? Tema.MARCA : Tema.LINHA_FORTE);
+        // Campos compostos (data, número) têm o foco num filho: a borda acompanha.
+        Component dono = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+        boolean foco = dono != null && (dono == c || javax.swing.SwingUtilities.isDescendingFrom(dono, c));
+        boolean sobre = (c instanceof JComponent) && ((JComponent) c).getClientProperty(SOBRE) != null;
+        Color cor = erro ? Tema.PERIGO : (foco ? Tema.MARCA : (sobre && c.isEnabled() ? Tema.TEXTO_SECUNDARIO : Tema.LINHA_FORTE));
         g2.setColor(cor);
         g2.setStroke(new BasicStroke(foco || erro ? 1.6f : 1f));
         g2.drawRoundRect(x, y, w - 1, h - 1, 8, 8);

@@ -94,6 +94,27 @@ public class PainelPerfil {
         excluir.addActionListener(e -> excluirPerfil());
         perigo.add(excluir);
 
+        // Preferência local (desta instalação), não vai para o banco.
+        JPanel preferencias = superficie("Preferências");
+        final javax.swing.JCheckBox reduzir = new javax.swing.JCheckBox("Reduzir animações");
+        reduzir.setOpaque(false);
+        reduzir.setFont(Tema.corpo());
+        reduzir.setSelected(!studyquest.view.componentes.Movimento.ativo());
+        reduzir.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        reduzir.addActionListener(e -> {
+            studyquest.view.componentes.Movimento.definirReducao(reduzir.isSelected());
+            janela.informacao(reduzir.isSelected()
+                    ? "Animações reduzidas: barras e telas mudam sem movimento."
+                    : "Animações ativadas.");
+        });
+        preferencias.add(reduzir);
+        preferencias.add(Box.createVerticalStrut(4));
+        javax.swing.JComponent explicacao = Formulario.paragrafo(
+                "Troca de telas, barras de XP e Energia e avisos aparecem direto, sem transição. "
+                        + "Os valores e o cronômetro não mudam.");
+        explicacao.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        preferencias.add(explicacao);
+
         JPanel corpo = new PainelRolavel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
         c.fill = GridBagConstraints.BOTH;
@@ -109,9 +130,12 @@ public class PainelPerfil {
         corpo.add(perigo, c);
         c.gridx = 1;
         c.gridy = 0;
-        c.gridheight = 3;
+        c.gridheight = 2;
         c.insets = new Insets(0, 8, 16, 0);
         corpo.add(regras, c);
+        c.gridy = 2;
+        c.gridheight = 1;
+        corpo.add(preferencias, c);
         c.gridx = 0;
         c.gridy = 3;
         c.gridwidth = 2;

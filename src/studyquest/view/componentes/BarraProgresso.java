@@ -18,6 +18,10 @@ public class BarraProgresso extends JComponent {
 
     private int valor;
     private int maximo = 1;
+    /** Proporção desenhada agora (0 a 1); anima até valor/maximo. */
+    private double exibida;
+    private boolean definida;
+    private javax.swing.Timer animacao;
     private Color corPreenchimento;
     private final Color corTrilho;
     private final int altura;
@@ -29,13 +33,35 @@ public class BarraProgresso extends JComponent {
         setOpaque(false);
     }
 
-    /** Atualiza a barra; a descrição vira dica e texto acessível. */
+    /**
+     * Atualiza a barra; a descrição vira dica e texto acessível. Deve ser
+     * chamada só com valores já confirmados pelo banco. Se o valor mudou, a
+     * barra desliza até ele; na primeira exibição aparece direto.
+     */
     public void definir(int valor, int maximo, String descricao) {
-        this.maximo = Math.max(1, maximo);
-        this.valor = Math.max(0, Math.min(valor, this.maximo));
+        int novoMaximo = Math.max(1, maximo);
+        int novoValor = Math.max(0, Math.min(valor, novoMaximo));
+        boolean mudou = definida && (novoValor != this.valor || novoMaximo != this.maximo);
+        // Mudou de nível (novo máximo): a barra recomeça do zero em vez de "voltar".
+        final double de = (novoMaximo != this.maximo) ? 0 : exibida;
+        this.maximo = novoMaximo;
+        this.valor = novoValor;
+        definida = true;
         setToolTipText(descricao);
         getAccessibleContext().setAccessibleDescription(descricao);
-        repaint();
+        final double ate = novoValor / (double) novoMaximo;
+        if (animacao != null) {
+            animacao.stop();
+        }
+        if (mudou && isShowing()) {
+            animacao = Movimento.animar(Movimento.BARRA, t -> {
+                exibida = de + (ate - de) * t;
+                repaint();
+            }, null);
+        } else {
+            exibida = ate;
+            repaint();
+        }
     }
 
     @Override
@@ -77,7 +103,7 @@ public class BarraProgresso extends JComponent {
         int w = getWidth();
         g2.setColor(corTrilho);
         g2.fillRoundRect(0, y, w, altura, altura, altura);
-        int preenchido = (int) Math.round(w * (valor / (double) maximo));
+        int preenchido = (int) Math.round(w * exibida);
         if (preenchido > 0) {
             g2.setColor(corPreenchimento);
             g2.fillRoundRect(0, y, Math.max(preenchido, altura), altura, altura, altura);

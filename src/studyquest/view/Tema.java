@@ -140,7 +140,6 @@ public final class Tema {
         cor("List.selectionBackground", SELECAO);
         cor("List.selectionForeground", TEXTO);
         cor("ComboBox.background", SUPERFICIE);
-        cor("ComboBox.selectionBackground", MARCA_SUAVE);
         cor("ComboBox.selectionForeground", TEXTO);
         cor("ToolTip.background", TEXTO);
         cor("ToolTip.foreground", Color.WHITE);
@@ -148,6 +147,12 @@ public final class Tema {
         cor("RadioButton.background", SUPERFICIE);
         cor("CheckBox.background", SUPERFICIE);
         UIManager.put("ScrollBarUI", "studyquest.view.componentes.BarraRolagemUI");
+        // Caixas de seleção e campos numéricos com o mesmo desenho dos campos de texto.
+        UIManager.put("ComboBoxUI", "studyquest.view.componentes.CaixaSelecaoUI");
+        UIManager.put("SpinnerUI", "studyquest.view.componentes.CampoNumericoUI");
+        UIManager.put("CheckBox.icon", studyquest.view.componentes.IconeEscolha.caixa());
+        UIManager.put("RadioButton.icon", studyquest.view.componentes.IconeEscolha.opcao());
+        cor("ComboBox.selectionBackground", SELECAO);
         cor("ComboBox.disabledBackground", SUPERFICIE_SUAVE);
         cor("ComboBox.disabledForeground", TEXTO_SECUNDARIO);
         cor("TextField.inactiveForeground", TEXTO_SECUNDARIO);

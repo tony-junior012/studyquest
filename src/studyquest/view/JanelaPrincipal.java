@@ -30,6 +30,7 @@ import studyquest.view.componentes.Aviso;
 import studyquest.view.componentes.BarraProgresso;
 import studyquest.view.componentes.Dialogo;
 import studyquest.view.componentes.Icones;
+import studyquest.view.componentes.PainelTransicao;
 
 /**
  * Janela principal: barra lateral com navegação e resumo do estudante, e a
@@ -59,7 +60,7 @@ public class JanelaPrincipal {
     private final java.util.function.Consumer<String> aoTrocarEstudante;
     private final JFrame janela = new JFrame("StudyQuest");
     private final CardLayout cartoes = new CardLayout();
-    private final JPanel conteudo = new JPanel(cartoes);
+    private final PainelTransicao conteudo = new PainelTransicao(cartoes);
     private final Aviso aviso = new Aviso();
     private final Map<Tela, ItemNavegacao> itens = new EnumMap<>(Tela.class);
 
@@ -136,11 +137,15 @@ public class JanelaPrincipal {
 
     /** Mostra a tela e recarrega seus dados. */
     public void irPara(Tela tela) {
+        boolean trocou = atual != tela;
         atual = tela;
         for (Map.Entry<Tela, ItemNavegacao> item : itens.entrySet()) {
             item.getValue().definirAtivo(item.getKey() == tela);
         }
         cartoes.show(conteudo, tela.name());
+        if (trocou) {
+            conteudo.entrar();
+        }
         switch (tela) {
             case INICIO:
                 inicio.recarregar();
@@ -196,7 +201,7 @@ public class JanelaPrincipal {
 
     private void exibirResumo(ProgressoUsuario p) {
         contexto.atualizarNomeUsuario(p.getNome());
-        nomeEstudante.setText("<html>" + Aviso.escapar(p.getNome()) + "</html>");
+        nomeEstudante.setText("<html><div style='width:180px'>" + Aviso.escapar(p.getNome()) + "</div></html>");
         nivel.setText("Nível " + p.getNivel());
         int noNivel = p.getXpTotal() - p.getXpInicioNivel();
         int necessario = p.getLimiteXpProximoNivel() - p.getXpInicioNivel();

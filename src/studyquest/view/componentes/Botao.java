@@ -100,7 +100,8 @@ public class Botao extends JButton {
             case PERIGO:
                 return pressionado || sobre ? Tema.PERIGO_SUAVE : Tema.SUPERFICIE;
             case DISCRETO:
-                return pressionado || sobre ? Tema.MARCA_SUAVE : null;
+                // Selecionado = atalho/filtro aplicado (ex.: período "7 dias").
+                return pressionado || sobre || isSelected() ? Tema.MARCA_SUAVE : null;
             default:
                 return pressionado ? Tema.LINHA : (sobre ? Tema.SUPERFICIE_SUAVE : Tema.SUPERFICIE);
         }

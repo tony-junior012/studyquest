@@ -6,6 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -463,6 +464,35 @@ public class CenariosProdutoIntegracaoTest {
         disciplinas.excluirDisciplina(poo);
         usuarios.excluirUsuario(usuarioId);
         assertTrue(falha(() -> usuarios.buscarPorId(usuarioId)) instanceof RecursoNaoEncontradoException);
+    }
+
+    // ------------------------------------------------- Filtro por período (datas)
+
+    @Test
+    public void c16_filtroPorDatasIncluiOsDiasInteirosERecusaIntervaloInvertido() {
+        int poo = disciplinas.cadastrarDisciplina(usuarioId, "POO", "Prof", 60, 2);
+        int id = tarefas.criarTarefa(usuarioId, "Período", "", poo, agora.plusDays(1), 2, "Estudo");
+        LocalDate dia = LocalDate.of(2026, 11, 10);
+        sessoes.registrarSessaoEConverterXp(usuarioId, id, dia.atStartOfDay(), 10);              // 10/11 00:00
+        sessoes.registrarSessaoEConverterXp(usuarioId, id, dia.plusDays(2).atTime(23, 59), 10);  // 12/11 23:59
+        sessoes.registrarSessaoEConverterXp(usuarioId, id, dia.plusDays(3).atStartOfDay(), 10);  // 13/11 00:00
+        sessoes.registrarSessaoEConverterXp(usuarioId, id, dia.minusDays(1).atTime(23, 59), 10); // 09/11 23:59
+
+        // De 10/11 a 12/11: os dois dias das pontas entram inteiros; 09/11 e 13/11 ficam fora.
+        List<SessaoFoco> periodo = sessoes.listarPorUsuarioEDatas(usuarioId, dia, dia.plusDays(2));
+        assertEquals(2, periodo.size());
+        assertEquals("Mais recente primeiro", dia.plusDays(2).atTime(23, 59), periodo.get(0).getDataHoraInicio());
+        assertEquals(dia.atStartOfDay(), periodo.get(1).getDataHoraInicio());
+        // Um único dia.
+        assertEquals(1, sessoes.listarPorUsuarioEDatas(usuarioId, dia.plusDays(3), dia.plusDays(3)).size());
+        // Mudar as datas muda o resultado consultado no banco.
+        assertEquals(4, sessoes.listarPorUsuarioEDatas(usuarioId, dia.minusDays(1), dia.plusDays(3)).size());
+        assertEquals(0, sessoes.listarPorUsuarioEDatas(usuarioId, dia.plusDays(4), dia.plusDays(30)).size());
+
+        assertMensagem(() -> sessoes.listarPorUsuarioEDatas(usuarioId, dia.plusDays(2), dia), "anterior");
+        assertMensagem(() -> sessoes.listarPorUsuarioEDatas(usuarioId, null, dia), "data inicial");
+        assertMensagem(() -> sessoes.listarPorUsuarioEDatas(usuarioId, dia, null), "data final");
+        assertProgresso(40, 1, 100, 100); // consultar não altera XP
     }
 
     // --------------------------------------------------------------- Auxiliares

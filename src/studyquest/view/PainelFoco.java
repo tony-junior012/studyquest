@@ -36,6 +36,7 @@ import studyquest.model.SessaoFoco;
 import studyquest.model.Tarefa;
 import studyquest.view.componentes.BordaCampo;
 import studyquest.view.componentes.Botao;
+import studyquest.view.componentes.CampoData;
 import studyquest.view.componentes.Dialogo;
 import studyquest.view.componentes.EstadoLista;
 import studyquest.view.componentes.Formulario;
@@ -48,14 +49,16 @@ import studyquest.view.componentes.Tabelas;
  */
 public class PainelFoco {
 
-    private static final String[] PERIODOS = {"Hoje", "Últimos 7 dias", "Últimos 30 dias"};
-    private static final int[] DIAS_PERIODO = {0, 6, 29};
+    /** Atalhos de período: rótulo e quantos dias antes de hoje começa. */
+    private static final String[] ATALHOS = {"Hoje", "7 dias", "30 dias"};
+    private static final int[] DIAS_ATALHO = {0, 6, 29};
 
     private final ContextoApp contexto;
     private final JanelaPrincipal janela;
     private final JPanel painel = new JPanel(new BorderLayout(0, 16));
     private final CronometroPomodoro cronometro = new CronometroPomodoro();
-    private final Timer tique = new Timer(250, e -> aoTique());
+    // 100 ms: o anel avança de forma contínua; o tempo exibido vem sempre do relógio do cronômetro.
+    private final Timer tique = new Timer(100, e -> aoTique());
 
     private final JComboBox<Tarefa> missao = new JComboBox<>();
     private final JLabel erroMissao;
@@ -67,7 +70,10 @@ public class PainelFoco {
     private final Botao pausar = new Botao("Pausar", Botao.Estilo.SECUNDARIO);
     private final Botao encerrar = new Botao("Encerrar", Botao.Estilo.SECUNDARIO);
 
-    private final JComboBox<String> periodo = new JComboBox<>(PERIODOS);
+    private final CampoData dataInicial = new CampoData("Data inicial do histórico");
+    private final CampoData dataFinal = new CampoData("Data final do histórico");
+    private final JLabel erroPeriodo = Formulario.secundario(" ");
+    private final Botao[] atalhos = new Botao[ATALHOS.length];
     private final ModeloSessoes modelo = new ModeloSessoes();
     private final JTable tabela = new JTable(modelo);
     private final EstadoLista estadoHistorico;
@@ -143,10 +149,11 @@ public class PainelFoco {
         sessao.add(javax.swing.Box.createVerticalGlue(), c);
 
         // --- Histórico ---
-        periodo.setFont(Tema.corpo());
-        periodo.setSelectedIndex(1);
-        periodo.getAccessibleContext().setAccessibleName("Período do histórico");
-        periodo.addActionListener(e -> carregarHistorico());
+        dataInicial.setData(LocalDate.now().minusDays(DIAS_ATALHO[1]));
+        dataFinal.setData(LocalDate.now());
+        dataInicial.aoMudar(this::carregarHistorico);
+        dataFinal.aoMudar(this::carregarHistorico);
+        erroPeriodo.setForeground(Tema.PERIGO);
         JComponent rolagem = Tabelas.estilizar(tabela);
         int[] larguras = {130, 220, 150, 80};
         for (int i = 0; i < larguras.length; i++) {
@@ -160,8 +167,48 @@ public class PainelFoco {
         JPanel topo = new JPanel(new BorderLayout(12, 0));
         topo.setOpaque(false);
         topo.add(Formulario.titulo("Histórico", Tema.subtitulo()), BorderLayout.WEST);
-        topo.add(periodo, BorderLayout.EAST);
-        historico.add(topo, BorderLayout.NORTH);
+        JPanel botoesAtalho = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        botoesAtalho.setOpaque(false);
+        for (int i = 0; i < ATALHOS.length; i++) {
+            final int dias = DIAS_ATALHO[i];
+            atalhos[i] = new Botao(ATALHOS[i], Botao.Estilo.DISCRETO);
+            atalhos[i].setToolTipText(dias == 0 ? "Só as sessões de hoje" : "Os últimos " + (dias + 1) + " dias, incluindo hoje");
+            atalhos[i].addActionListener(e -> aplicarAtalho(dias));
+            botoesAtalho.add(atalhos[i]);
+        }
+        topo.add(botoesAtalho, BorderLayout.EAST);
+
+        // Período: duas datas de calendário (início e fim inclusivos).
+        JPanel linhaPeriodo = new JPanel(new GridBagLayout());
+        linhaPeriodo.setOpaque(false);
+        GridBagConstraints p = new GridBagConstraints();
+        p.gridy = 0;
+        p.anchor = GridBagConstraints.WEST;
+        JLabel rotuloDe = rotuloPeriodo("De", dataInicial);
+        linhaPeriodo.add(rotuloDe, p);
+        p.insets = new Insets(0, 8, 0, 0);
+        p.fill = GridBagConstraints.HORIZONTAL;
+        p.weightx = 1;
+        linhaPeriodo.add(dataInicial, p);
+        p.weightx = 0;
+        p.fill = GridBagConstraints.NONE;
+        p.insets = new Insets(0, 12, 0, 0);
+        linhaPeriodo.add(rotuloPeriodo("até", dataFinal), p);
+        p.insets = new Insets(0, 8, 0, 0);
+        p.fill = GridBagConstraints.HORIZONTAL;
+        p.weightx = 1;
+        linhaPeriodo.add(dataFinal, p);
+        p.gridy = 1;
+        p.gridx = 0;
+        p.gridwidth = 4;
+        p.insets = new Insets(4, 0, 0, 0);
+        linhaPeriodo.add(erroPeriodo, p);
+
+        JPanel norteHistorico = new JPanel(new BorderLayout(0, 10));
+        norteHistorico.setOpaque(false);
+        norteHistorico.add(topo, BorderLayout.NORTH);
+        norteHistorico.add(linhaPeriodo, BorderLayout.CENTER);
+        historico.add(norteHistorico, BorderLayout.NORTH);
         historico.add(estadoHistorico.getPainel(), BorderLayout.CENTER);
         historico.add(totalPeriodo, BorderLayout.SOUTH);
 
@@ -235,24 +282,67 @@ public class PainelFoco {
         }, erro -> janela.erro(Mensagens.de(erro)));
     }
 
+    private static JLabel rotuloPeriodo(String texto, CampoData campo) {
+        JLabel rotulo = new JLabel(texto);
+        rotulo.setFont(Tema.rotulo());
+        rotulo.setForeground(Tema.TEXTO_SECUNDARIO);
+        rotulo.setLabelFor(campo.getCampoTexto());
+        return rotulo;
+    }
+
+    private void aplicarAtalho(int dias) {
+        dataInicial.setData(LocalDate.now().minusDays(dias));
+        dataFinal.setData(LocalDate.now());
+        carregarHistorico();
+    }
+
+    /** Destaca o atalho que corresponde ao período escolhido (se houver). */
+    private void marcarAtalho(LocalDate inicio, LocalDate fim) {
+        for (int i = 0; i < atalhos.length; i++) {
+            boolean igual = fim.equals(LocalDate.now()) && inicio.equals(LocalDate.now().minusDays(DIAS_ATALHO[i]));
+            atalhos[i].setSelected(igual);
+            atalhos[i].getAccessibleContext().setAccessibleDescription(igual ? "Período aplicado" : null);
+        }
+    }
+
+    /**
+     * Consulta as sessões do período. Datas incoerentes são apontadas junto
+     * aos campos e não chegam ao banco; o controller também valida.
+     */
     private void carregarHistorico() {
+        final LocalDate inicio = dataInicial.getData();
+        final LocalDate fim = dataFinal.getData();
+        String problema = null;
+        if (dataInicial.temTextoInvalido() || dataFinal.temTextoInvalido()) {
+            problema = "Data inválida. Escolha no calendário ou use dd/mm/aaaa.";
+        } else if (inicio == null || fim == null) {
+            problema = "Informe as duas datas do período.";
+        } else if (fim.isBefore(inicio)) {
+            problema = "A data final não pode ser anterior à inicial.";
+        }
+        BordaCampo.definirErro(dataInicial, problema != null && (inicio == null || (fim != null && fim.isBefore(inicio))));
+        BordaCampo.definirErro(dataFinal, problema != null && (fim == null || (inicio != null && fim.isBefore(inicio))));
+        erroPeriodo.setText(problema == null ? " " : problema);
+        if (problema != null) {
+            return;
+        }
+        marcarAtalho(inicio, fim);
         estadoHistorico.mostrarCarregando();
         final int usuarioId = contexto.getUsuarioId();
-        final int indice = periodo.getSelectedIndex();
-        final LocalDateTime inicio = LocalDate.now().minusDays(DIAS_PERIODO[indice]).atStartOfDay();
-        final LocalDateTime fim = LocalDate.now().plusDays(1).atStartOfDay();
-        contexto.executar(() -> contexto.sessoes().listarPorUsuarioEPeriodo(usuarioId, inicio, fim), sessoes -> {
+        contexto.executar(() -> contexto.sessoes().listarPorUsuarioEDatas(usuarioId, inicio, fim), sessoes -> {
             modelo.definir(sessoes);
             int total = 0;
             for (SessaoFoco s : sessoes) {
                 total += s.getDuracaoMinutos();
             }
-            totalPeriodo.setText(sessoes.isEmpty() ? " " : sessoes.size()
+            String periodoTexto = "Período aplicado: " + (inicio.equals(fim) ? inicio.format(Mensagens.DATA)
+                    : inicio.format(Mensagens.DATA) + " a " + fim.format(Mensagens.DATA));
+            totalPeriodo.setText(periodoTexto + (sessoes.isEmpty() ? "" : " · " + sessoes.size()
                     + (sessoes.size() == 1 ? " sessão" : " sessões") + " · " + Mensagens.minutos(total) + " de foco · +"
-                    + (total * MotorGamificacao.XP_POR_MINUTO_FOCO) + " XP");
+                    + (total * MotorGamificacao.XP_POR_MINUTO_FOCO) + " XP"));
             if (sessoes.isEmpty()) {
-                estadoHistorico.mostrarVazio("Nenhuma sessão " + (indice == 0 ? "hoje" : "neste período"),
-                        "As sessões concluídas no Modo Foco aparecem aqui.", null);
+                estadoHistorico.mostrarVazio("Nenhuma sessão neste período",
+                        "Escolha outras datas ou conclua uma sessão no Modo Foco.", null);
             } else {
                 estadoHistorico.mostrarConteudo();
             }
@@ -452,8 +542,8 @@ public class PainelFoco {
 
             String tempo = ativo ? CronometroPomodoro.formatar(cronometro.getRestanteMilis())
                     : CronometroPomodoro.formatar(((Integer) duracao.getValue()) * 60_000L);
-            String estado = !ativo ? "pronto" : cronometro.getEstado() == CronometroPomodoro.Estado.PAUSADO
-                    ? "pausado" : "restantes";
+            String estado = gravando ? "registrando…" : !ativo ? "pronto"
+                    : cronometro.getEstado() == CronometroPomodoro.Estado.PAUSADO ? "pausado" : "restantes";
             Font grande = Tema.fonte(Font.BOLD, 40f);
             g2.setFont(grande);
             g2.setColor(Tema.TEXTO);

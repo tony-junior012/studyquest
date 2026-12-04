@@ -28,6 +28,7 @@ public class Aviso extends JPanel {
     private final Timer temporizador;
     private Color fundo = Tema.SUCESSO_SUAVE;
     private Color destaque = Tema.SUCESSO;
+    private float opacidade = 1f;
 
     public Aviso() {
         super(new BorderLayout(8, 0));
@@ -62,6 +63,13 @@ public class Aviso extends JPanel {
         texto.setForeground(Tema.TEXTO);
         texto.setText("<html>" + escapar(mensagem) + "</html>");
         getAccessibleContext().setAccessibleName(mensagem);
+        if (!isVisible()) {
+            // Surge com um esmaecimento curto; a mensagem já está definida (resultado confirmado).
+            Movimento.animar(Movimento.CURTA, t -> {
+                opacidade = (float) t;
+                repaint();
+            }, null);
+        }
         setVisible(true);
         revalidate();
         repaint();
@@ -77,6 +85,18 @@ public class Aviso extends JPanel {
         if (getParent() != null) {
             getParent().revalidate();
         }
+    }
+
+    @Override
+    public void paint(Graphics g) {
+        if (opacidade >= 1f) {
+            super.paint(g);
+            return;
+        }
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.max(0f, opacidade)));
+        super.paint(g2);
+        g2.dispose();
     }
 
     @Override
