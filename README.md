@@ -2,8 +2,35 @@
 
 Equipe Void Labs — POO, UTFPR Santa Helena (2º semestre/2026). Prof. Giuvane Conti.
 
-> Documento em construção. Esta versão cobre a **persistência** (MySQL/JDBC/DAO) e a **interface gráfica** (Swing).
-> Roteiros e documento de análise serão adicionados nas próximas etapas.
+Aplicação desktop (Java + Swing + MySQL) de gestão da produtividade acadêmica para estudantes universitários.
+O estudante organiza disciplinas e missões com prazo e registra evidências como caminho ou URL. Também faz sessões
+de foco (Pomodoro) e acompanha o progresso em **XP**, **nível** e **Energia**.
+
+## Funcionalidades implementadas
+
+- **Perfis:** criar, escolher, renomear e excluir (só sem dados). Não há login nem senha.
+- **Disciplinas:** CRUD completo. Disciplina com missões não pode ser excluída.
+- **Missões:**
+  - CRUD com prazo em data e hora, dificuldade de 1 a 5 e categoria Estudo ou Lazer;
+  - filtros por disciplina e status;
+  - status Pendente ou Atrasada recalculado pelo prazo.
+- **Evidência:** opcional, guardada só como caminho de arquivo ou URL; pode ser aberta, trocada e removida.
+- **Conclusão com recompensa:** XP, Energia e nível gravados em uma única transação. A recompensa não se repete.
+- **Modo Foco:** Pomodoro de 1 a 240 minutos, com pausa e retomada. Gera 1 XP por minuto. O histórico pode ser
+  filtrado por datas.
+- **Painel:** nível, XP, Energia, foco da semana, contadores por status e próximas entregas clicáveis.
+- **Preferência "Reduzir animações".**
+
+Não implementado:
+
+- notificações ou alertas de vencimento;
+- tela de relatórios;
+- autenticação;
+- cópia ou envio de arquivos de evidência.
+
+Arquitetura, diagramas de classes e de casos de uso e a lista de bibliotecas estão em
+[`docs/ARQUITETURA.md`](docs/ARQUITETURA.md). O documento de análise preenchido fica fora do repositório, na
+pasta de entrega da equipe: `Documento_Analise_Projeto_Final_StudyQuest.docx`.
 
 ## Arquitetura
 
@@ -24,8 +51,10 @@ Os DAOs só convertem objetos ↔ linhas; nenhuma regra de XP/Energia/status fic
 - JDK 8 ou superior (testado com JDK 8).
 - MySQL 8.0.16 ou superior **ou** MariaDB 10.2 ou superior (XAMPP). Testado com MySQL 9.6 e MariaDB 10.4.32.
   Versões mais antigas aceitam o script, mas não aplicam os `CHECK`.
-- Driver JDBC já incluído: `lib/mysql-connector-j-26.10.0.jar`.
-- JUnit 4.12 + hamcrest-core 1.3 (apenas para os testes).
+- Driver JDBC já incluído: `lib/mysql-connector-j-26.10.0.jar`. É a única biblioteca externa usada na execução.
+- JUnit 4 + hamcrest-core 1.3, só para os testes (validados com JUnit 4.12). Não ficam no repositório.
+
+O papel de cada biblioteca está em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md#bibliotecas-e-apis-utilizadas).
 
 ## 1. Criar o banco
 
@@ -81,6 +110,8 @@ A configuração do IntelliJ (`.idea/`, `*.iml`) não é versionada; cada integr
 3. *Dependencies > + > JARs or Directories*: adicionar `lib/mysql-connector-j-26.10.0.jar` (escopo Compile).
 4. Abrir um arquivo de teste, posicionar o cursor em `@Test` → *Alt+Enter* → **Add 'JUnit4' to classpath**.
 5. *Project Structure > Project*: escolher um SDK (8+).
+6. Nas configurações de execução (*Run > Edit Configurations*), conferir se *Working directory* é a pasta
+   `studyquest`. Esse é o padrão do IntelliJ, e é dela que o programa lê `config/database.properties`.
 
 ## 4. Executar a interface gráfica
 
@@ -151,6 +182,31 @@ Cores e fontes estão centralizadas em `studyquest.view.Tema`.
 
 O refinamento visual (seletores de data, filtro por período, animações, celebrações de XP e nível) está registrado em `docs/REFINAMENTO_UI.md`,
 com capturas em `docs/capturas/`.
+
+### Pela linha de comando (alternativa ao IntelliJ)
+
+Na pasta `studyquest`, pelo Git Bash:
+
+```bash
+mkdir -p out
+javac -encoding UTF-8 -d out -cp lib/mysql-connector-j-26.10.0.jar $(find src -name "*.java")
+cp -r src/studyquest/view/recursos out/studyquest/view/
+java -cp "out;lib/mysql-connector-j-26.10.0.jar" studyquest.view.Aplicacao
+```
+
+No Linux ou macOS, troque `;` por `:` no classpath.
+
+## 6. Solução de problemas
+
+| Sintoma | Causa provável e solução |
+|---|---|
+| A tela de entrada mostra "Não foi possível conectar ao banco". | O servidor MySQL/MariaDB está parado, ou a senha em `config/database.properties` é de outro servidor (ver passo 1). Corrija e clique em *Tentar novamente*. |
+| `Unknown database 'studyquest'` | O script `sql/01_create_tables.sql` ainda não foi executado nesse servidor. |
+| `Access denied for user 'root'` | Senha incorreta para o servidor que está na porta 3306. No XAMPP, a senha padrão é vazia. |
+| A senha de `config/database.properties` parece ignorada (acesso negado mesmo com a senha certa). | A pasta de trabalho da execução não é `studyquest` (passo 3, item 6). Sem achar o arquivo, o sistema usa os valores padrão: `localhost:3306`, usuário `root`, sem senha. |
+| `ClassNotFoundException: com.mysql.cj.jdbc.Driver` | O JAR de `lib/` não foi adicionado às dependências do módulo (passo 3, item 3). |
+| Testes de integração aparecem como *ignored*. | Esse é o comportamento esperado sem `STUDYQUEST_TEST_DB_URL` (passo 5). |
+| `CHECK` não é respeitado. | O servidor é mais antigo que MySQL 8.0.16 ou MariaDB 10.2. |
 
 ## Esquema do banco
 
