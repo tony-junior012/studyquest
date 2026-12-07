@@ -81,7 +81,8 @@ mysql -u root -p -e "source sql/01_create_tables.sql"
 
 No XAMPP sem senha, tire o `-p`. No Prompt de Comando (cmd), `mysql -u root -p < sql\01_create_tables.sql` também funciona.
 
-Pelo MySQL Workbench ou pelo phpMyAdmin (XAMPP): abra/importe `sql/01_create_tables.sql` e execute.
+Pelo DBeaver: *File > Open File* → `sql/01_create_tables.sql`, escolha a conexão e use *Execute SQL Script*
+(Alt+X; no macOS, ⌥X). Pelo MySQL Workbench ou pelo phpMyAdmin (XAMPP): abra/importe o mesmo script e execute.
 O script cria o banco `studyquest` (`CREATE DATABASE IF NOT EXISTS`) e as tabelas.
 
 Para conferir:
@@ -91,6 +92,17 @@ mysql -u root -p -e "SHOW TABLES FROM studyquest;"
 ```
 
 Deve listar `disciplina`, `sessao_foco`, `tarefa` e `usuario`.
+
+### macOS (Homebrew + DBeaver)
+
+```bash
+brew install mysql@8.4
+brew services start mysql@8.4
+```
+
+No DBeaver, crie uma conexão MySQL (`localhost`, porta `3306`, usuário `root`, com a sua senha). Em *Driver
+properties*, use `allowPublicKeyRetrieval=true` se aparecer o erro "Public Key Retrieval is not allowed".
+Um usuário separado para o aplicativo não é necessário em um banco local de estudo.
 
 ## 2. Configurar a conexão local (sem expor a senha)
 
@@ -174,9 +186,10 @@ Cores e fontes estão centralizadas em `studyquest.view.Tema`.
   `CenariosProdutoIntegracaoTest` percorre os cenários de uso do produto (CRUD com dependências, entradas
   inválidas, XP/nível/Energia no prazo e com atraso, recompensa única, foco, filtros, reabertura e queda do banco).
   O resultado da validação integrada está em `docs/VALIDACAO_INTEGRADA.md`.
-- **Integração com MySQL**: use um banco **de teste** (nunca o do dia a dia). Ex.: crie-o com o script e defina na
+- **Integração com MySQL**: use um banco **de teste** (nunca o do dia a dia). Crie `studyquest_teste` executando o
+  mesmo script com o nome trocado **somente** nas linhas `CREATE DATABASE` e `USE` (sem salvar a troca) e defina na
   configuração de execução do teste (*Run > Edit Configurations > Environment variables*):
-  `STUDYQUEST_TEST_DB_URL=jdbc:mysql://localhost:3306/studyquest?serverTimezone=America/Sao_Paulo`,
+  `STUDYQUEST_TEST_DB_URL=jdbc:mysql://localhost:3306/studyquest_teste?serverTimezone=America/Sao_Paulo`,
   `STUDYQUEST_TEST_DB_USER=root`, `STUDYQUEST_TEST_DB_PASSWORD=<sua senha>`.
   Cada teste cria um usuário próprio e apaga só o que criou. Com banco: 62 testes.
 

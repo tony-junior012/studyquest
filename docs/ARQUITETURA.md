@@ -34,8 +34,8 @@ Fluxo de uma ação, por exemplo **concluir uma missão**:
 
 O diagrama mostra os principais atributos e métodos; os getters foram omitidos.
 
-O modelo também tem classes auxiliares de estatística (`Estatisticas`, `Relatorio`, `Relatorios`,
-`RelatorioDesempenho`). A interface não as usa, por isso ficaram fora do diagrama.
+O modelo também tem uma classe auxiliar de estatística (`Relatorio`). A interface não a usa, por isso ficou fora do
+diagrama.
 
 ## Controle, persistência e infraestrutura
 
