@@ -1,14 +1,4 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package studyquest.controller;
-
-/**
- *
- * @author Nicolli 
- */
 
 import studyquest.controller.repositorio.GerenciadorTransacao;
 import studyquest.controller.repositorio.TarefaRepositorio;
@@ -21,6 +11,8 @@ import studyquest.model.Usuario;
 
 /**
  * Combina o MotorGamificacao para aplicar as recompensas (XP/Energia) e detectar a subida de nível.
+ *
+ * @author Nicolli
  */
 public class GamificacaoController extends BaseController{
     private final UsuarioRepositorio usuarioRepositorio;

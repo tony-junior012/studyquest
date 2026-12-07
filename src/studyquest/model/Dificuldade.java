@@ -1,9 +1,6 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package studyquest.model;
 
+/** Dificuldade de 1 a 5; define quanto XP a tarefa vale. */
 public enum Dificuldade {
     UM(1), DOIS(2), TRES(3), QUATRO(4), CINCO(5);
 

@@ -1,11 +1,8 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package studyquest.model;
 
 import java.util.Locale;
 
+/** Situação de uma tarefa; é controlada pela própria classe {@link Tarefa}. */
 public enum Status {
     PENDENTE("Pendente"),
     ATRASADA("Atrasada"),

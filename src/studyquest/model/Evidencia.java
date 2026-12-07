@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package studyquest.model;
 
 /**
@@ -27,27 +23,6 @@ public class Evidencia {
     }
 
     public String getCaminhoOuUrl() {
-        return caminhoOuUrl;
-    }
-
-    // Aliases para compatibilidade com diferentes convenções de nome.
-    public String getCaminho() {
-        return caminhoOuUrl;
-    }
-
-    public String getUrl() {
-        return caminhoOuUrl;
-    }
-
-    public String getPath() {
-        return caminhoOuUrl;
-    }
-
-    public String getLocalizacao() {
-        return caminhoOuUrl;
-    }
-
-    public String getValor() {
         return caminhoOuUrl;
     }
 

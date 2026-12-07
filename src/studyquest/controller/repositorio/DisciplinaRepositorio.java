@@ -1,20 +1,12 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package studyquest.controller.repositorio;
-
-/**
- *
- * @author Nicolli
- */
 
 import java.util.List;
 import studyquest.model.Disciplina;
 
 /**
- * Define os contratos de peristência para Disciplina.
+ * Define os contratos de persistência para Disciplina.
+ *
+ * @author Nicolli
  */
 public interface DisciplinaRepositorio {
     /** Vincula e persiste uma disciplina associada a um usuário. */

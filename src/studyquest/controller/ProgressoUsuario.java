@@ -1,19 +1,11 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package studyquest.controller;
-
-/**
- *
- * @author Nicolli
- */
 
 import studyquest.model.Usuario;
 
 /**
  * DTO que encapsula os dados consolidados do progresso do usuário para exibição na interface.
+ *
+ * @author Nicolli
  */
 public class ProgressoUsuario {
     private final int usuarioId;

@@ -1,20 +1,12 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package studyquest.controller.repositorio;
-
-/**
- *
- * @author Nicolli
- */
 
 import java.util.List;
 import studyquest.model.Usuario;
 
 /**
  * Define os contratos de persistência para Usuario.
+ *
+ * @author Nicolli
  */
 public interface UsuarioRepositorio {
     /** Persiste um novo usuário no sistema. */

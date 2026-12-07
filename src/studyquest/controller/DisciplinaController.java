@@ -1,14 +1,4 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package studyquest.controller;
-
-/**
- *
- * @author Nicolli 
- */
 
 import java.util.List;
 import studyquest.controller.repositorio.DisciplinaRepositorio;
@@ -17,6 +7,8 @@ import studyquest.model.Disciplina;
 
 /** 
  * Gerencia o cadastro, edição, listagem e exclusão de disciplinas. 
+ *
+ * @author Nicolli
  */
 public class DisciplinaController extends BaseController {
     private final DisciplinaRepositorio disciplinaRepositorio;

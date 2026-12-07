@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package studyquest.model;
 
 /**
@@ -126,21 +122,6 @@ public final class MotorGamificacao {
         } else {
             usuario.reduzirEnergia(ENERGIA_ESTUDO_ATRASADO);
         }
-    }
-
-    /** Tempo total de foco (em minutos) agrupado por disciplina. */
-    public static java.util.Map<Disciplina, Integer> tempoTotalFocoPorDisciplina(java.util.List<SessaoFoco> sessoes) {
-        return Relatorio.tempoTotalFocoPorDisciplina(sessoes);
-    }
-
-    /** Tempo total de foco (em minutos) para uma disciplina específica. */
-    public static int tempoTotalFocoPorDisciplina(java.util.List<SessaoFoco> sessoes, Disciplina disciplina) {
-        return Relatorio.tempoTotalFocoPorDisciplina(sessoes, disciplina);
-    }
-
-    /** Tempo total de foco (em minutos) de todas as sessões. */
-    public static int tempoTotalFoco(java.util.List<SessaoFoco> sessoes) {
-        return Relatorio.tempoTotalFoco(sessoes);
     }
 
     /** Impede calcular ou aplicar recompensa de tarefa que ainda não foi concluída. */

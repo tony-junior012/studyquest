@@ -1,14 +1,4 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package studyquest.controller.repositorio;
-
-/**
- *
- * @author Nicolli
- */
 
 import java.util.List;
 import studyquest.model.Status;
@@ -16,6 +6,8 @@ import studyquest.model.Tarefa;
 
 /**
  * Define os contratos de persistência e busca para Tarefa.
+ *
+ * @author Nicolli
  */
 public interface TarefaRepositorio {
     /** Salva uma nova tarefa pertencente ao usuário informado (tarefas de Lazer podem não ter disciplina). */

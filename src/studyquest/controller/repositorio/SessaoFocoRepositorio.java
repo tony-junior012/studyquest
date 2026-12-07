@@ -1,21 +1,13 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package studyquest.controller.repositorio;
-
-/**
- *
- * @author Nicolli
- */
 
 import java.time.LocalDateTime;
 import java.util.List;
 import studyquest.model.SessaoFoco;
 
 /**
- *  Define os contratos de persitência e consulta de sessões do Modo Foco.
+ *  Define os contratos de persistência e consulta de sessões do Modo Foco.
+ *
+ * @author Nicolli
  */
 public interface SessaoFocoRepositorio {
     /**Registra e persiste uma nova sessão do foco. */

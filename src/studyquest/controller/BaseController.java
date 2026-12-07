@@ -1,14 +1,4 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package studyquest.controller;
-
-/**
- * 
- * @author Nicolli 
- */
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -19,6 +9,8 @@ import studyquest.util.StudyQuestException;
  
 /** 
  * Superclasse abstrata que centraliza o tratamento de exceções e a conversão de dados para todos os controllers.
+ *
+ * @author Nicolli
  */
 public abstract class BaseController {
     // Define o padrão de formatação de data e hora usado nas telas.
@@ -72,7 +64,7 @@ public abstract class BaseController {
             // Tenta transformar o texto limpo em um número inteiro. 
             return Integer.parseInt(texto.trim());
         } catch (NumberFormatException e) {
-            // Lança erro caso o tetxto não seja um número válido.
+            // Lança erro caso o texto não seja um número válido.
             throw new RegraNegocioException(nomeCampo + " deve ser um número inteiro válido.");
         }
     }
@@ -81,7 +73,7 @@ public abstract class BaseController {
      * Converte um texto da interface gráfica para um objeto LocalDateTime.
      */
     protected LocalDateTime converterDataHora(String texto, String nomeCampo) {
-        // Verifica se o texto da data está vázio ou nulo.
+        // Verifica se o texto da data está vazio ou nulo.
         if (texto == null || texto.trim().isEmpty()) {
             throw new RegraNegocioException(nomeCampo + " deve ser informada.");
         }
