@@ -11,3 +11,7 @@ nbproject/private/
 
 # Configuração local do banco (contém senha)
 config/database.properties
+
+# Metadados do macOS
+._*
+.DS_Store
