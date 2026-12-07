@@ -22,10 +22,16 @@ public class Dialogo {
 
     private final JDialog janela;
     private final Aviso aviso = new Aviso();
+    private final JLabel rotuloTitulo;
+    private final JLabel rotuloSubtitulo;
+    private final String titulo;
+    private final String subtitulo;
     private final JPanel rodape = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
     private boolean confirmado;
 
     public Dialogo(Window dono, String titulo, String subtitulo, JComponent conteudo) {
+        this.titulo = titulo;
+        this.subtitulo = subtitulo;
         janela = new JDialog(dono, titulo, JDialog.ModalityType.APPLICATION_MODAL);
         janela.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
         if (dono != null) {
@@ -38,11 +44,12 @@ public class Dialogo {
 
         JPanel topo = new JPanel(new BorderLayout(0, 4));
         topo.setOpaque(false);
-        topo.add(Formulario.titulo(titulo, Tema.subtitulo().deriveFont(18f)), BorderLayout.NORTH);
+        rotuloTitulo = Formulario.titulo(titulo, Tema.subtitulo().deriveFont(18f));
+        topo.add(rotuloTitulo, BorderLayout.NORTH);
+        rotuloSubtitulo = Formulario.secundario(null);
+        rotuloSubtitulo.setFont(Tema.corpo());
         if (subtitulo != null) {
-            JLabel sub = Formulario.secundario("<html>" + Aviso.escapar(subtitulo) + "</html>");
-            sub.setFont(Tema.corpo());
-            topo.add(sub, BorderLayout.CENTER);
+            topo.add(rotuloSubtitulo, BorderLayout.CENTER);
         }
         JPanel norte = new JPanel(new BorderLayout(0, 12));
         norte.setOpaque(false);
@@ -50,7 +57,10 @@ public class Dialogo {
         norte.add(aviso, BorderLayout.SOUTH);
         raiz.add(norte, BorderLayout.NORTH);
 
-        JScrollPane rolagem = new JScrollPane(conteudo);
+        // O conteúdo acompanha a largura do diálogo, para não ser cortado na lateral.
+        PainelRolavel area = new PainelRolavel(new BorderLayout());
+        area.add(conteudo, BorderLayout.CENTER);
+        JScrollPane rolagem = new JScrollPane(area);
         rolagem.setBorder(BorderFactory.createEmptyBorder());
         rolagem.getViewport().setBackground(Tema.SUPERFICIE);
         rolagem.getVerticalScrollBar().setUnitIncrement(16);
@@ -84,6 +94,11 @@ public class Dialogo {
 
     /** Ajusta o tamanho e mostra o diálogo (bloqueia até fechar). */
     public void exibir(int largura) {
+        // Títulos longos quebram linha em vez de terminar em reticências.
+        rotuloTitulo.setText(Formulario.quebrar(Aviso.escapar(titulo), largura - 60));
+        if (subtitulo != null) {
+            rotuloSubtitulo.setText(Formulario.quebrar(Aviso.escapar(subtitulo), largura - 60));
+        }
         janela.pack();
         int altura = Math.min(janela.getHeight(), 720);
         janela.setSize(largura, altura);
@@ -95,6 +110,22 @@ public class Dialogo {
     public void mostrarErro(String mensagem) {
         aviso.mostrar(Aviso.Tipo.ERRO, mensagem);
         janela.getContentPane().revalidate();
+        ajustarAltura(janela);
+    }
+
+    /** Aumenta a altura de um diálogo aberto quando uma mensagem nova não cabe. */
+    static void ajustarAltura(Window janela) {
+        if (!(janela instanceof JDialog) || !janela.isShowing()) {
+            return;
+        }
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            janela.validate();
+            int altura = Math.min(janela.getPreferredSize().height, 720);
+            if (altura > janela.getHeight()) {
+                janela.setSize(janela.getWidth(), altura);
+                janela.validate();
+            }
+        });
     }
 
     public void ocultarAviso() {
@@ -128,7 +159,7 @@ public class Dialogo {
      */
     public static boolean confirmar(Window dono, String titulo, String mensagem,
                                     String textoConfirmar, boolean destrutivo) {
-        JLabel texto = new JLabel("<html><div style='width:340px'>" + Aviso.escapar(mensagem) + "</div></html>");
+        JLabel texto = new JLabel(Formulario.quebrar(Aviso.escapar(mensagem), 380));
         texto.setFont(Tema.corpo());
         texto.setForeground(Tema.TEXTO_SECUNDARIO);
         JPanel conteudo = new JPanel(new BorderLayout());

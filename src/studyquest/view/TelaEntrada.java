@@ -63,6 +63,8 @@ public class TelaEntrada {
         lista.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         lista.setCellRenderer(new RenderizadorPerfil());
         lista.setFixedCellHeight(64);
+        // Largura fixa pequena faz as linhas acompanharem a lista; um nome longo não empurra a Energia para fora.
+        lista.setFixedCellWidth(10);
         lista.getAccessibleContext().setAccessibleName("Perfis de estudante");
         lista.addListSelectionListener(e -> entrar.setEnabled(lista.getSelectedValue() != null));
         lista.addMouseListener(new MouseAdapter() {
@@ -230,8 +232,8 @@ public class TelaEntrada {
 
         JLabel simbolo = new JLabel(Marca.simbolo(64));
         JLabel nome = new JLabel(Marca.logotipoHtml(true, 30));
-        JLabel frase = new JLabel("<html><div style='width:220px'>Organize disciplinas e prazos, "
-                + "estude em sessões de foco e acompanhe seu progresso sem perder de vista a sua energia.</div></html>");
+        JLabel frase = new JLabel(Formulario.quebrar("Organize disciplinas e prazos, "
+                + "estude em sessões de foco e acompanhe seu progresso sem perder de vista a sua energia.", 236));
         frase.setFont(Tema.corpo().deriveFont(15f));
         frase.setForeground(Tema.LATERAL_SECUNDARIO);
         for (JLabel l : new JLabel[] {simbolo, nome, frase}) {

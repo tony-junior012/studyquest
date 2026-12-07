@@ -112,8 +112,8 @@ public class EstadoLista {
         }
         titulo.setText(tituloTexto);
         titulo.setForeground(corTitulo);
-        descricao.setText("<html><div style='text-align:center;width:360px'>"
-                + Aviso.escapar(descricaoTexto) + "</div></html>");
+        descricao.setText(Formulario.quebrar(
+                "<center>" + Aviso.escapar(descricaoTexto) + "</center>", 360));
         acao.removeAll();
         if (botaoAcao != null) {
             acao.add(botaoAcao);

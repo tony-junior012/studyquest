@@ -47,7 +47,8 @@ public class DialogoEvidencia {
 
         Formulario f = new Formulario();
         erro = f.adicionar("Arquivo ou link", true, linha,
-                "Ex.: C:\\Estudos\\resumo.pdf ou https://… — o arquivo continua no lugar original.");
+                Formulario.quebrar("Ex.: C:\\Estudos\\resumo.pdf ou https://… — o arquivo continua no lugar original.",
+                        480));
         campo.getAccessibleContext().setAccessibleName("Caminho do arquivo ou link da evidência");
 
         JPanel extras = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));

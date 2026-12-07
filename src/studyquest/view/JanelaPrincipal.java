@@ -27,6 +27,7 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.WindowConstants;
 import studyquest.controller.ProgressoUsuario;
+import studyquest.view.componentes.Formulario;
 import studyquest.view.componentes.Aviso;
 import studyquest.view.componentes.BarraProgresso;
 import studyquest.view.componentes.Dialogo;
@@ -267,7 +268,7 @@ public class JanelaPrincipal {
 
     private void exibirResumo(ProgressoUsuario p) {
         contexto.atualizarNomeUsuario(p.getNome());
-        nomeEstudante.setText("<html><div style='width:180px'>" + Aviso.escapar(p.getNome()) + "</div></html>");
+        nomeEstudante.setText(Formulario.quebrar(Aviso.escapar(p.getNome()), 190));
         nivel.setText("Nível " + p.getNivel());
         int noNivel = p.getXpTotal() - p.getXpInicioNivel();
         final int necessario = p.getLimiteXpProximoNivel() - p.getXpInicioNivel();

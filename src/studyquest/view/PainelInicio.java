@@ -138,15 +138,15 @@ public class PainelInicio {
         int noNivel = p.getXpTotal() - p.getXpInicioNivel();
         int necessario = p.getLimiteXpProximoNivel() - p.getXpInicioNivel();
         Movimento.contar(nivel, p.getNivel(), v -> "Nível " + v);
-        detalheXp.setText(p.getXpTotal() + " XP no total · faltam " + p.getXpFaltante()
-                + " XP para o nível " + (p.getNivel() + 1));
+        detalheXp.setText(Formulario.quebrar(p.getXpTotal() + " XP no total · faltam " + p.getXpFaltante()
+                + " XP para o nível " + (p.getNivel() + 1), 220));
         barraXp.definir(noNivel, necessario, noNivel + " de " + necessario + " XP neste nível");
 
         Movimento.contar(energia, p.getEnergiaAtual(), String::valueOf);
         energia.setForeground(Tema.corEnergia(p.getEnergiaAtual()));
         barraEnergia.definirCor(Tema.corEnergia(p.getEnergiaAtual()));
         barraEnergia.definir(p.getEnergiaAtual(), 100, "Energia " + p.getEnergiaAtual() + " de 100");
-        detalheEnergia.setText(textoEnergia(p.getEnergiaAtual()));
+        detalheEnergia.setText(Formulario.quebrar(textoEnergia(p.getEnergiaAtual()), 220));
 
         int totalMin = 0;
         for (SessaoFoco s : d.sessoes) {

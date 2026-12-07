@@ -88,11 +88,25 @@ public class Formulario {
         return campo;
     }
 
+    /**
+     * Texto em HTML que quebra linha na largura indicada, em pixels da tela. O
+     * Swing amplia em 1,3 vez as medidas "px" do HTML; a divisão compensa isso.
+     */
+    public static String quebrar(String conteudoHtml, int largura) {
+        return "<html><div style='width:" + Math.round(largura / 1.3f) + "px'>" + conteudoHtml + "</div></html>";
+    }
+
     /** Mostra ou limpa o erro de um campo (texto abaixo e borda vermelha). */
     public static void erro(JComponent campo, JLabel rotuloErro, String mensagem) {
         boolean temErro = mensagem != null;
-        rotuloErro.setText(temErro ? mensagem : " ");
+        String texto = temErro ? mensagem : " ";
+        int largura = rotuloErro.getWidth();
+        if (largura > 0 && rotuloErro.getFontMetrics(rotuloErro.getFont()).stringWidth(texto) > largura) {
+            texto = quebrar(Aviso.escapar(texto), largura);
+        }
+        rotuloErro.setText(texto);
         BordaCampo.definirErro(campo, temErro);
+        Dialogo.ajustarAltura(javax.swing.SwingUtilities.getWindowAncestor(campo));
     }
 
     /** Rótulo de título de seção. */

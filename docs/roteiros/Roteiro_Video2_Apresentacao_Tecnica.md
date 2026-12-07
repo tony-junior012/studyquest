@@ -426,7 +426,7 @@ opção para quem quiser mais detalhe.
     `commit`; consultar de novo: CONCLUIDA, `recompensa_aplicada` 1, `xp_total` 100.
 14. **BP 22 → 23** — *Resume*: volta à thread da interface; mostrar `janela.sucesso(...)`.
 15. *Resume* final: a janela exibe o aviso "Missão concluída: +100 XP (Energia atual: 100). Você subiu para o nível 2!", a animação de XP
-    e o painel "Nível 2!" com confete (chamada em `JanelaPrincipal.java:208`, `celebrar`).
+    e o painel "Nível 2!" com confete (chamada em `JanelaPrincipal.java:209`, `celebrar`).
 16. **Silenciar** os breakpoints e *Resume*, porque `ContextoApp` e `BaseController` disparam a cada operação seguinte.
 
 ### 7.4 Passagem de fala por camada (sugestão)

@@ -61,7 +61,11 @@ public class Aviso extends JPanel {
                 destaque = Tema.SUCESSO;
         }
         texto.setForeground(Tema.TEXTO);
-        texto.setText("<html>" + escapar(mensagem) + "</html>");
+        // Largura livre ao lado do botão "Fechar"; sem ela o texto longo ficaria cortado.
+        int largura = getParent() == null ? 0 : getParent().getWidth() - 130;
+        boolean longo = largura > 0 && texto.getFontMetrics(texto.getFont()).stringWidth(mensagem) > largura;
+        texto.setText(longo ? Formulario.quebrar(escapar(mensagem), largura)
+                : "<html>" + escapar(mensagem) + "</html>");
         getAccessibleContext().setAccessibleName(mensagem);
         if (!isVisible()) {
             // Surge com um esmaecimento curto; a mensagem já está definida (resultado confirmado).

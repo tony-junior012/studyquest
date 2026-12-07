@@ -168,8 +168,8 @@ public class PainelPerfil {
         nivel.setText("Nível " + p.getNivel());
         int noNivel = p.getXpTotal() - p.getXpInicioNivel();
         int necessario = p.getLimiteXpProximoNivel() - p.getXpInicioNivel();
-        xp.setText(p.getXpTotal() + " XP no total · " + noNivel + " de " + necessario
-                + " XP neste nível · faltam " + p.getXpFaltante());
+        xp.setText(Formulario.quebrar(p.getXpTotal() + " XP no total · " + noNivel + " de " + necessario
+                + " XP neste nível · faltam " + p.getXpFaltante(), 260));
         barraXp.definir(noNivel, necessario, noNivel + " de " + necessario + " XP neste nível");
         energia.setText("Energia " + p.getEnergiaAtual() + " de " + Usuario.ENERGIA_MAXIMA);
         energia.setForeground(Tema.corEnergia(p.getEnergiaAtual()));
@@ -219,8 +219,7 @@ public class PainelPerfil {
     }
 
     private static JLabel textoRegras() {
-        String html = "<html><div style='width:330px'>"
-                + "<p><b>Missões de Estudo</b> valem " + MotorGamificacao.XP_POR_PONTO_DIFICULDADE
+        String html = "<p><b>Missões de Estudo</b> valem " + MotorGamificacao.XP_POR_PONTO_DIFICULDADE
                 + " XP por ponto de dificuldade (1 a 5). No prazo, a Energia sobe "
                 + MotorGamificacao.ENERGIA_ESTUDO_NO_PRAZO + ".</p><br>"
                 + "<p><b>Com atraso</b>, o XP cai para " + MotorGamificacao.PERCENTUAL_XP_ATRASO
@@ -230,9 +229,8 @@ public class PainelPerfil {
                 + "<p><b>Modo Foco</b>: cada minuto registrado vale " + MotorGamificacao.XP_POR_MINUTO_FOCO
                 + " XP. Sessões não alteram a Energia.</p><br>"
                 + "<p><b>Energia</b> vai de " + Usuario.ENERGIA_MINIMA + " a " + Usuario.ENERGIA_MAXIMA
-                + ". O nível sobe quando o XP total atinge o limite do nível atual.</p>"
-                + "</div></html>";
-        JLabel l = new JLabel(html);
+                + ". O nível sobe quando o XP total atinge o limite do nível atual.</p>";
+        JLabel l = new JLabel(Formulario.quebrar(html, 370));
         l.setFont(Tema.corpo());
         l.setForeground(Tema.TEXTO);
         l.setAlignmentX(Component.LEFT_ALIGNMENT);

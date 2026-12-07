@@ -96,6 +96,10 @@ public class PainelFoco {
         missao.setFont(Tema.corpo());
         missao.setRenderer(new RenderizadorMissao());
         missao.getAccessibleContext().setAccessibleName("Missão da sessão de foco");
+        // Nomes longos de missão não podem alargar a coluna e espremer o histórico.
+        Dimension tamanhoMissao = new Dimension(200, missao.getPreferredSize().height);
+        missao.setPreferredSize(tamanhoMissao);
+        missao.setMinimumSize(tamanhoMissao);
         duracao.setFont(Tema.corpo());
         BordaCampo.aplicar(duracao);
         duracao.addChangeListener(e -> mostrador.repaint());
@@ -111,6 +115,8 @@ public class PainelFoco {
             atalho.setToolTipText("Definir " + minutos + " minutos");
             linhaDuracao.add(atalho);
         }
+        // Em janelas baixas a linha não pode encolher a ponto de cortar o seletor.
+        linhaDuracao.setMinimumSize(linhaDuracao.getPreferredSize());
 
         Formulario f = new Formulario();
         erroMissao = f.adicionar("Missão", true, missao, null);
@@ -230,8 +236,9 @@ public class PainelFoco {
         g.weightx = 0.58;
         g.insets = new Insets(0, 8, 0, 0);
         corpo.add(historico, g);
-        sessao.setPreferredSize(new Dimension(380, 10));
-        historico.setPreferredSize(new Dimension(440, 10));
+        // A soma cabe na menor janela permitida (1100 px de largura).
+        sessao.setPreferredSize(new Dimension(360, 10));
+        historico.setPreferredSize(new Dimension(430, 10));
         painel.add(corpo, BorderLayout.CENTER);
         atualizarControles();
     }
@@ -408,10 +415,10 @@ public class PainelFoco {
             }
             return;
         }
-        JLabel texto = new JLabel("<html><div style='width:340px'>Você focou " + Mensagens.minutos(minutos)
+        JLabel texto = new JLabel(Formulario.quebrar("Você focou " + Mensagens.minutos(minutos)
                 + " de " + Mensagens.minutos(cronometro.getMinutosPlanejados())
                 + ". Registrar agora vale +" + (minutos * MotorGamificacao.XP_POR_MINUTO_FOCO)
-                + " XP. Descartar não grava nada.</div></html>");
+                + " XP. Descartar não grava nada.", 380));
         texto.setFont(Tema.corpo());
         texto.setForeground(Tema.TEXTO_SECUNDARIO);
         final Dialogo dialogo = new Dialogo(janela.getJanela(), "Encerrar sessão de foco", null, texto);
